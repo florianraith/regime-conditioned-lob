@@ -205,7 +205,10 @@ class Critic(nn.Module):
     def forward(self, cond: torch.Tensor, target: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
         delta_s = target[:, TARGET_STATE] - state
         x = torch.cat([cond, target, delta_s], dim=-1)
-        return self.net(x).squeeze(-1)
+        # Output layer as an elementwise product: on MPS, backprop from .mean()/.sum() through a
+        # Linear(H, 1) matmul gets a stride 0 gradient, and MPS then returns wrong rows (torch 2.13 to 2.15).
+        head = self.net[-1]
+        return (self.net[:-1](x) * head.weight).sum(-1) + head.bias
 
 
 class LOBGAN(nn.Module):
