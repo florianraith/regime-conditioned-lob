@@ -1,6 +1,6 @@
 """GAN book state S (39), targets Y (45), transforms, dequantisation and valid-book projection.
 
-Matches LOB GAN implementation guide §5 and §6:
+Layout:
   - Book state S_t (39):
       [0]     spread = ask_price_1 - bid_price_1
       [1:10]  9 ask gaps  a^(k) - a^(k-1), k = 2..10
@@ -71,6 +71,10 @@ TARGET_BID_VOL = slice(30, 30 + L)  # 30:40
 TARGET_VOL = slice(20, 40)  # 20:40
 
 STD_FLOOR = 1e-3
+# Deeper FESX price gaps are 1 tick on >99.997% of steps, giving raw std ~ 0.0014-0.0056:
+# dividing U(-0.5, 0.5) dequantisation noise by 0.0014 blows those columns up to +-357 and
+# breaks WGAN-GP. Clamp near-constant price/gap columns (std < 0.05) to 1.0 (raw tick units).
+GAP_STD_FLOOR = 0.05
 
 _ASK_PX_COLS = [f"ask_price_{k}" for k in range(1, L + 1)]
 _BID_PX_COLS = [f"bid_price_{k}" for k in range(1, L + 1)]
@@ -161,7 +165,7 @@ def dequantise_target(
 
 @dataclass(frozen=True)
 class ProjectionStats:
-    """Diagnostics for `project_target` / `project_step` (Measures 14 & 15)."""
+    """Diagnostics for `project_target` / `project_step` (projection and invalid-book rates)."""
 
     n_steps: int
     n_values_adjusted: int
@@ -185,8 +189,8 @@ def _signed_square(x: np.ndarray) -> np.ndarray:
     return np.where(x >= 0.0, x * x, -(x * x))
 
 
-def _safe_std(std: np.ndarray) -> np.ndarray:
-    return np.where(std < STD_FLOOR, 1.0, std)
+def _safe_std(std: np.ndarray, floor: float = STD_FLOOR) -> np.ndarray:
+    return np.where(std < floor, 1.0, std)
 
 
 def project_target(
@@ -195,7 +199,7 @@ def project_target(
 ) -> tuple[np.ndarray, tuple[np.ndarray, np.ndarray] | None, ProjectionStats]:
     """Project raw continuous 45-d target(s) Y = [dm, S, F] to a valid discrete LOB step.
 
-    Rules (GAN guide §5):
+    Rules:
       - dm to nearest 0.5 tick
       - spread and gaps to integers >= 1
       - volumes to integers >= 0 (level 1 >= 1), using floor to match +U(0, 1) dequantisation
@@ -330,13 +334,13 @@ class _Moments:
         self.s2 += (d * d).sum(axis=0)
         self.n += len(arr)
 
-    def finalize(self) -> tuple[np.ndarray, np.ndarray]:
+    def finalize(self, *, std_floor: float = STD_FLOOR) -> tuple[np.ndarray, np.ndarray]:
         if self.n == 0 or self.shift is None:
             raise ValueError("cannot finalize empty accumulator")
         delta = self.s1 / self.n
         mean = self.shift + delta
         var = np.maximum(self.s2 / self.n - delta * delta, 0.0)
-        return mean, _safe_std(np.sqrt(var))
+        return mean, _safe_std(np.sqrt(var), floor=std_floor)
 
 
 @dataclass(frozen=True)
@@ -400,7 +404,7 @@ class GANTransform:
         vol_m.update(np.sqrt(np.minimum(np.maximum(vols, 0.0), vol_cap)))
 
         dm_mean, dm_std = dm_m.finalize()
-        gap_mean, gap_std = gap_m.finalize()
+        gap_mean, gap_std = gap_m.finalize(std_floor=GAP_STD_FLOOR)
         vol_mean, vol_std = vol_m.finalize()
         flow_mean, flow_std = flow_m.finalize()
         ctx_mean, ctx_std = ctx_m.finalize()
@@ -463,7 +467,7 @@ class GANTransform:
             vol_m.update(np.sqrt(np.minimum(np.maximum(v, 0.0), vol_cap)))
 
         dm_mean, dm_std = dm_m.finalize()
-        gap_mean, gap_std = gap_m.finalize()
+        gap_mean, gap_std = gap_m.finalize(std_floor=GAP_STD_FLOOR)
         vol_mean, vol_std = vol_m.finalize()
         flow_mean, flow_std = flow_m.finalize()
         ctx_mean, ctx_std = ctx_m.finalize()

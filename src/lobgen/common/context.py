@@ -1,6 +1,6 @@
 """Past-only slow context features per grid step (shared by GAN and DiffLOB).
 
-8 features per step (GAN guide §4.4 & §5):
+8 features per step:
   0: rv_300      realized volatility of mid over the last 300 s, sqrt(sum dm^2)
   1: rv_600      realized volatility of mid over the last 600 s, sqrt(sum dm^2)
   2: sin_tod     sin(2 * pi * tod), tod = UTC fraction of day in [0, 1)

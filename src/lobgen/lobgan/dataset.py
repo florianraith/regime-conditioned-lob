@@ -24,7 +24,7 @@ from torch.utils.data import Dataset
 
 from lobgen.common import config_sample6m as cfg
 from lobgen.common.clean import sample_window_ns
-from lobgen.common.context import build_day_context
+from lobgen.common.context import RV_WINDOWS_S, build_day_context
 from lobgen.common.transforms import (
     GANTransform,
     TARGET_FLOW,
@@ -43,9 +43,26 @@ class DayArrays:
     raw_step: np.ndarray  # (N, 45) float64 [dm, S, F] in raw units
     norm_step: np.ndarray  # (N, 45) float32 normalised, never dequantised
     norm_ctx: np.ndarray  # (N, 8) float32 normalised, never dequantised
+    raw_ctx: np.ndarray | None = None  # (N, 8) float64 raw slow context
+    pre_dm: np.ndarray | None = None  # (K_600,) float64 trailing dm immediately before sample window
 
     def __len__(self) -> int:
         return len(self.t_ns)
+
+    def trailing_dm(self, t: int, window_steps: int) -> np.ndarray:
+        """Return the `window_steps` realised dm values ending at index `t` (inclusive), using pre-window history."""
+        start = t - window_steps + 1
+        if start >= 0:
+            return self.raw_step[start : t + 1, 0].copy()
+        need_pre = -start
+        tail = self.raw_step[: t + 1, 0]
+        if self.pre_dm is None or len(self.pre_dm) == 0:
+            pad = np.zeros(need_pre, dtype=np.float64)
+        elif len(self.pre_dm) >= need_pre:
+            pad = self.pre_dm[-need_pre:]
+        else:
+            pad = np.concatenate([np.zeros(need_pre - len(self.pre_dm), dtype=np.float64), self.pre_dm])
+        return np.concatenate([pad, tail])
 
 
 def load_day_arrays(day: date, res: str, transform: GANTransform) -> DayArrays:
@@ -59,10 +76,15 @@ def load_day_arrays(day: date, res: str, transform: GANTransform) -> DayArrays:
     t_ns = fesx["t_ns"].to_numpy(dtype=np.int64)
     s0, s1 = sample_window_ns(day)
     in_s = (t_ns > s0) & (t_ns <= s1)
+    first_in = int(np.flatnonzero(in_s)[0])
+    k_600 = int(round(max(RV_WINDOWS_S) / cfg.step_s(res)))
+    pre_start = max(0, first_in - k_600)
+    pre_dm = dm[pre_start:first_in].astype(np.float64, copy=True)
 
     raw_step = np.concatenate([dm[in_s, None], state[in_s], flow[in_s]], axis=1)
+    raw_ctx = ctx[in_s].astype(np.float64, copy=True)
     norm_step = transform.transform_target(raw_step, dequantise=False, dtype=np.float32)
-    norm_ctx = transform.transform_context(ctx[in_s], dtype=np.float32)
+    norm_ctx = transform.transform_context(raw_ctx, dtype=np.float32)
 
     return DayArrays(
         day=day,
@@ -71,6 +93,8 @@ def load_day_arrays(day: date, res: str, transform: GANTransform) -> DayArrays:
         raw_step=raw_step,
         norm_step=norm_step,
         norm_ctx=norm_ctx,
+        raw_ctx=raw_ctx,
+        pre_dm=pre_dm,
     )
 
 

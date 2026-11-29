@@ -1,6 +1,5 @@
 """Paths, excluded days, splits and tick sizes for the 6 month sample (2025-01-02 to 2025-06-30).
 
-Source: implementation guides 04 (DiffLOB) and 05 (LOB GAN), sections "Load and clean" and "Splits".
 All splits use whole days in date order and are shared by DiffLOB and the GAN.
 """
 

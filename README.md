@@ -8,7 +8,7 @@ Code for the KIT research project "Regime-Conditioned Generative Modelling of Li
 * `src/lobgen/lobgan/`: LOB GAN (Cont et al. 2023), Florian.
 * `src/lobgen/difflob/`: DiffLOB (Wang & Ventre, IJCAI 2026), Arda.
 * `configs/`: YAML hyperparameters per training run.
-* `tests/`: checks that the code matches the implementation guides.
+* `tests/`: unit and integration tests for the pipeline, metrics, baselines and models.
 
 ## Setup
 
@@ -57,6 +57,18 @@ Writes to `LOBGEN_OUT_DIR`:
 * `lobgen.common.context`: 8 past-only slow context features (`rv_300`, `rv_600`, `sin/cos(2*pi*tod)`, `dst`, `vx_level`, `vx_chg_300`, `vx_valid`).
 * `lobgen.common.transforms`: 39-d book state `S_t` (no absolute price), 45-d step target `Y = [dm, S, F]`, train-only `GANTransform` (p99 volume cap per side/level, sqrt, z-score; flows and context z-scored), target dequantisation (`dm + U(-0.25, 0.25)`, spread/gaps `+ U(-0.5, 0.5)`, volumes `+ U(0, 1)` before sqrt) and valid-book projection (`project_target`).
 * `lobgen.lobgan.dataset`: per-day sample-window loader (`load_day_arrays`) and `GANPairDataset` yielding `(state, flow, history, context, target)` pairs within `07:30-15:00` UTC.
+* `lobgen.common.metrics`: shared KS / W1 / KL / JS (100 train-quantile bins), four-regime block statistics, one-step & 64 s block evaluation, CRPS / 80% coverage, and validation checkpoint score.
+* `lobgen.lobgan.simulate`: vectorised autoregressive rollout engine (`sample_rollout_starts`, `run_rollouts`) with step-by-step valid-book projection and causal `rv_300`/`rv_600`/time-of-day recomputation.
+* `lobgen.lobgan.baselines`: persistence, Gaussian VAR(1), and k-NN (`k = 50`) analog resampler baselines.
+* `lobgen.lobgan.model` & `lobgen.lobgan.train`: LOB GAN (shared 1-layer GRU 128, residual-output generator, critic without batch-norm, fp32 WGAN-GP, EMA 0.999, validation checkpoint selection & resume).
+
+```sh
+# Evaluate persistence, Gaussian VAR(1) and k-NN baselines on Split A at 2 s
+uv run python -m lobgen.lobgan.baselines --split A --res 2s
+
+# Train LOB GAN (auto-selects CUDA -> MPS -> CPU; override with --device / --max-steps / --resume)
+uv run python -m lobgen.lobgan.train --config configs/sample6m_2s.yaml
+```
 
 ```python
 from lobgen.common import config_sample6m as cfg
