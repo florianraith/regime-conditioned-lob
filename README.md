@@ -52,6 +52,23 @@ Writes to `LOBGEN_OUT_DIR`:
 
 `lobgen.common.flows.flow_vector` turns the flow columns into the GAN's 5 number flow vector.
 
+## GAN state, context, transforms and pairs
+
+* `lobgen.common.context`: 8 past-only slow context features (`rv_300`, `rv_600`, `sin/cos(2*pi*tod)`, `dst`, `vx_level`, `vx_chg_300`, `vx_valid`).
+* `lobgen.common.transforms`: 39-d book state `S_t` (no absolute price), 45-d step target `Y = [dm, S, F]`, train-only `GANTransform` (p99 volume cap per side/level, sqrt, z-score; flows and context z-scored), target dequantisation (`dm + U(-0.25, 0.25)`, spread/gaps `+ U(-0.5, 0.5)`, volumes `+ U(0, 1)` before sqrt) and valid-book projection (`project_target`).
+* `lobgen.lobgan.dataset`: per-day sample-window loader (`load_day_arrays`) and `GANPairDataset` yielding `(state, flow, history, context, target)` pairs within `07:30-15:00` UTC.
+
+```python
+from lobgen.common import config_sample6m as cfg
+from lobgen.common.transforms import GANTransform
+from lobgen.lobgan.dataset import GANPairDataset
+
+days = cfg.available_days()
+split = cfg.split_days("A", days)              # or "B0".."B3", "C"
+tf = GANTransform.fit_split("A", "2s", days)   # fitted on train days only
+train_ds = GANPairDataset(split["train"], "2s", tf, dequantise=True)
+```
+
 ## Shared config
 
 `config_sample6m.py` holds paths, tick sizes, excluded days, time windows and the splits. Both models import it, so they see the same days.

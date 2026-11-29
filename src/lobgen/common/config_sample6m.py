@@ -68,6 +68,23 @@ def raw_path(instrument: str, day: date) -> Path:
     return DATA_DIR / instrument / f"{day:%Y%m%d}.parquet"
 
 
+def step_s(res: str) -> float:
+    """Grid step size in seconds for resolution `res` ('0p5s', '1s', or '2s')."""
+    return BASE_STEP_S * RESOLUTIONS[res]
+
+
+def block_steps(res: str) -> int:
+    """Number of steps in one 64 s block (history or future) at resolution `res`."""
+    return int(round(BLOCK_S / step_s(res)))
+
+
+def snapshot_path(kind: str, res: str, day: date) -> Path:
+    """Path to a generated snapshot parquet (`kind` is 'fesx' or 'vstoxx_ctx')."""
+    if res not in RESOLUTIONS:
+        raise ValueError(f"unknown resolution {res!r}; expected one of {tuple(RESOLUTIONS)}")
+    return OUT_DIR / "snapshots" / f"{kind}_{res}" / f"{day:%Y%m%d}.parquet"
+
+
 def available_days(instrument: str = "fesx") -> list[date]:
     """Trading days with a raw file, sorted, excluded days removed."""
     days = (date(int(p.stem[:4]), int(p.stem[4:6]), int(p.stem[6:])) for p in (DATA_DIR / instrument).glob("*.parquet"))
@@ -126,3 +143,22 @@ def split_a_days(universe: list[date]) -> dict[str, list[date]]:
     out = {k: s.days(universe) for k, s in SPLIT_A.items()}
     out["train"] = out["train_a"] + out["train_b"]
     return out
+
+
+def split_b_days(fold: int, universe: list[date]) -> dict[str, list[date]]:
+    """Day lists for one Split B monthly expanding walk-forward fold (0-indexed: 0..3)."""
+    return {k: s.days(universe) for k, s in SPLIT_B[fold].items()}
+
+
+def split_days(split: str, universe: list[date]) -> dict[str, list[date]]:
+    """Resolve a split name ('A', 'B0'..'B3', or 'C') to date-ordered day lists."""
+    key = split.upper()
+    if key == "A":
+        return split_a_days(universe)
+    if key == "C":
+        return {k: s.days(universe) for k, s in SPLIT_C.items()}
+    if key.startswith("B") and key[1:].isdigit():
+        fold = int(key[1:])
+        if 0 <= fold < len(SPLIT_B):
+            return split_b_days(fold, universe)
+    raise ValueError(f"unknown split {split!r}; expected 'A', 'B0'..'B{len(SPLIT_B) - 1}', or 'C'")
