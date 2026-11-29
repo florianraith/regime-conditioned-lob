@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
+from tqdm import tqdm
 
 from lobgen.common import config_sample6m as cfg
 from lobgen.common.metrics import compute_checkpoint_score
@@ -316,7 +317,13 @@ def train(
     _seed_everything(tcfg.seed)
     device = select_device(tcfg.device)
 
-    run_id = tcfg.run_id or f"split{tcfg.split}_{tcfg.res}_s{tcfg.seed}_{datetime.now(timezone.utc):%Y%m%d_%H%M%S}"
+    if out_dir is None and tcfg.run_id is None and resume is not None:
+        # Resume continues in the checkpoint's run folder (keeps best.pt, metrics.jsonl, transform.json).
+        out_dir = Path(resume).resolve().parent
+    run_id = tcfg.run_id or (
+        Path(out_dir).name if out_dir is not None
+        else f"split{tcfg.split}_{tcfg.res}_s{tcfg.seed}_{datetime.now(timezone.utc):%Y%m%d_%H%M%S}"
+    )
     run_dir = (cfg.OUT_DIR / "lobgan" / "runs" / run_id) if out_dir is None else Path(out_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.yaml").write_text(yaml.safe_dump(tcfg.to_dict(), sort_keys=False))
@@ -395,6 +402,15 @@ def train(
     last_g_loss = 0.0
     last_val: dict | None = None
 
+    # Log lines go through pbar.write so the bar stays below them.
+    pbar = tqdm(
+        total=tcfg.max_steps,
+        initial=start_step,
+        unit="step",
+        dynamic_ncols=True,
+        smoothing=0.01,
+        bar_format="{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}] ETA {eta:%a %H:%M}",
+    )
     for step in range(start_step + 1, tcfg.max_steps + 1):
         model.train()
 
@@ -457,11 +473,12 @@ def train(
         ema.update(model)
         last_g_loss = float(g_loss.item())
         steps_in_window += 1
+        pbar.update(1)
 
         if step % tcfg.log_every == 0 or step == 1 or step == tcfg.max_steps:
             now = time.perf_counter()
             sps = steps_in_window / max(now - t_window, 1e-9)
-            print(
+            pbar.write(
                 f"  step {step:6d}/{tcfg.max_steps} | {sps:6.2f} gen_step/s | "
                 f"W={last_w_dist:+.4f} D={last_d_loss:+.4f} GP={last_gp:.4f} |g|={last_gnorm:.3f} G={last_g_loss:+.4f}"
             )
@@ -508,7 +525,7 @@ def train(
 
             flag_str = f" FLAGS={flags}" if flags else ""
             star = " *BEST*" if is_best else ""
-            print(
+            pbar.write(
                 f"  [val @ {step:6d}] score={score:.4f}{star} "
                 f"(dm_ks={val_res['one_step_ks']['dm']:.4f}, sp_ks={val_res['one_step_ks']['spread']:.4f}, "
                 f"p0={val_res['p_zero_gen']:.3f}/{val_res['p_zero_real']:.3f}, "
@@ -530,6 +547,7 @@ def train(
             if is_best:
                 torch.save(ckpt_payload, run_dir / "best.pt")
 
+    pbar.close()
     total_s = time.perf_counter() - t_train_start
     completed = tcfg.max_steps - start_step
     avg_sps = completed / max(total_s, 1e-9)

@@ -12,6 +12,7 @@ dependencies = [
     "pyyaml",
     "matplotlib",
     "lightgbm",
+    "tqdm>=4.70.1",
 ]
 
 [dependency-groups]
