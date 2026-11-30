@@ -15,7 +15,7 @@ from lobgen.lobgan.model import (
     make_gan_step_sampler,
 )
 from lobgen.lobgan.simulate import run_rollouts, sample_rollout_starts
-from lobgen.lobgan.train import TrainConfig, VectorisedPairBank
+from lobgen.lobgan.train import TrainConfig, VectorisedPairBank, _apply_condition_noise, _default_run_id
 
 
 def _synth_days(n_days: int = 2, n_steps: int = 80, seed: int = 0) -> tuple[list[DayArrays], GANTransform]:
@@ -208,4 +208,41 @@ def test_config_yaml_loads_default_2s_settings():
     assert tcfg.betas == (0.0, 0.9)
     assert tcfg.ema_decay == pytest.approx(0.999)
     assert tcfg.eval_every == 2_000
+    assert tcfg.cond_noise_std == 0.0
     assert tcfg.model.cond_dim == 180
+
+
+def test_variant_configs_condition_noise_and_run_id_tags():
+    expected = [
+        ("configs/sample6m_1s_markov.yaml", "1s", 52, 0.0, "sample6m_1s_markov_splitA_s42_"),
+        ("configs/sample6m_0p5s_markov.yaml", "0p5s", 52, 0.0, "sample6m_0p5s_markov_splitA_s42_"),
+        ("configs/sample6m_2s_markov_noctx.yaml", "2s", 44, 0.0, "sample6m_2s_markov_noctx_splitA_s42_"),
+        ("configs/sample6m_2s_markov_noflow.yaml", "2s", 47, 0.0, "sample6m_2s_markov_noflow_splitA_s42_"),
+        ("configs/sample6m_2s_markov_cn0p05.yaml", "2s", 52, 0.05, "sample6m_2s_markov_cn0p05_splitA_s42_"),
+    ]
+    for path, res, cond_dim, cn_std, prefix in expected:
+        c = TrainConfig.from_yaml(path)
+        assert c.res == res
+        assert c.model.cond_dim == cond_dim
+        assert c.cond_noise_std == pytest.approx(cn_std)
+        assert _default_run_id(c).startswith(prefix)
+
+    # CLI overrides not already in config_name are appended without duplicating existing tokens
+    c_override = TrainConfig.from_yaml("configs/sample6m_2s_markov.yaml")
+    c_override.split = "B0"
+    c_override.cond_noise_std = 0.05
+    assert _default_run_id(c_override).startswith("sample6m_2s_markov_cn0p05_splitB0_s42_")
+
+    # Zero noise is an exact no-op; positive noise perturbs inputs without mutating originals
+    s = torch.zeros(8, 39)
+    f = torch.zeros(8, 5)
+    h = torch.zeros(8, 32, 45)
+    s0, f0, h0 = _apply_condition_noise(s, f, h, 0.0)
+    assert s0 is s and f0 is f and h0 is h
+
+    torch.manual_seed(0)
+    sn, fn, hn = _apply_condition_noise(s, f, h, 0.05)
+    assert sn is not s and fn is not f and hn is not None and hn is not h
+    assert torch.all(s == 0.0) and torch.all(f == 0.0) and torch.all(h == 0.0)
+    assert sn.std().item() > 0.01 and fn.std().item() > 0.01 and hn.std().item() > 0.01
+

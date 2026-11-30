@@ -81,7 +81,7 @@ def test_load_ema_checkpoint_roundtrip(tmp_path: Path):
     _, tf = _synth_day(date(2025, 1, 2), n=120, seed=1)
     tf.save(tmp_path / "transform.json")
 
-    tcfg = TrainConfig(split="A", res="2s", seed=7, model=ModelConfig(use_history=True))
+    tcfg = TrainConfig(split="A", res="2s", seed=7, config_name="sample6m_2s_markov", model=ModelConfig(use_history=True))
     model = LOBGAN(tcfg.model, dm_mean=tf.dm_mean, dm_std=tf.dm_std)
     ema = GeneratorEMA(model, decay=0.999)
     ckpt = {
@@ -97,6 +97,7 @@ def test_load_ema_checkpoint_roundtrip(tmp_path: Path):
     loaded_ema, loaded_tf, meta, dev = load_ema_checkpoint(tmp_path, checkpoint_name="best.pt", device="cpu")
     assert dev == torch.device("cpu")
     assert meta["step"] == 6000
+    assert meta["config_name"] == "sample6m_2s_markov"
     assert meta["split"] == "A"
     assert meta["res"] == "2s"
     assert loaded_tf.dm_std == pytest.approx(tf.dm_std)

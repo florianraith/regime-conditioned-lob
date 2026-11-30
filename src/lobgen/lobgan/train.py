@@ -61,6 +61,7 @@ class TrainConfig:
     split: str = "A"
     res: str = "2s"
     seed: int = 42
+    config_name: str | None = None
     run_id: str | None = None
     device: str = "auto"
 
@@ -73,6 +74,9 @@ class TrainConfig:
     betas: tuple[float, float] = (0.0, 0.9)
     ema_decay: float = 0.999
     dequantise: bool = True
+    # Optional Gaussian noise on normalised training condition inputs (state, flow, history)
+    # to teach the generator to mean-revert off-manifold states during closed-loop rollouts.
+    cond_noise_std: float = 0.0
 
     # Validation & checkpointing
     eval_every: int = 2_000
@@ -93,12 +97,14 @@ class TrainConfig:
 
     @classmethod
     def from_yaml(cls, path: Path | str) -> TrainConfig:
-        raw = yaml.safe_load(Path(path).read_text()) or {}
+        p = Path(path)
+        raw = yaml.safe_load(p.read_text()) or {}
         model_raw = raw.pop("model", {}) or {}
         if "betas" in raw:
             raw["betas"] = tuple(float(x) for x in raw["betas"])
         valid = {f for f in cls.__dataclass_fields__ if f != "model"}
         kwargs = {k: v for k, v in raw.items() if k in valid}
+        kwargs.setdefault("config_name", p.stem)
         return cls(**kwargs, model=ModelConfig.from_dict(model_raw))
 
 
@@ -307,6 +313,54 @@ def _check_failure_signs(w_dist: float, val_res: dict) -> list[str]:
     return flags
 
 
+def _default_run_id(tcfg: TrainConfig) -> str:
+    """Build a self-describing run directory name including config name, split, seed, and active overrides."""
+    ts = f"{datetime.now(timezone.utc):%Y%m%d_%H%M%S}"
+    if tcfg.config_name:
+        tokens = set(tcfg.config_name.split("_"))
+        parts = [tcfg.config_name]
+        if tcfg.res not in tokens:
+            parts.append(tcfg.res)
+        if tcfg.cond_noise_std > 0.0:
+            cn_tag = f"cn{tcfg.cond_noise_std:g}".replace(".", "p")
+            if cn_tag not in tokens:
+                parts.append(cn_tag)
+        parts.extend([f"split{tcfg.split}", f"s{tcfg.seed}", ts])
+        return "_".join(parts)
+
+    tags: list[str] = []
+    if not tcfg.model.use_history:
+        tags.append("markov")
+    if not tcfg.model.use_context:
+        tags.append("noctx")
+    if not tcfg.model.use_flow:
+        tags.append("noflow")
+    if tcfg.model.regime_dim > 0:
+        tags.append("ganr")
+    if tcfg.model.categorical_dm:
+        tags.append("catdm")
+    if tcfg.cond_noise_std > 0.0:
+        cn_tag = f"{tcfg.cond_noise_std:g}".replace(".", "p")
+        tags.append(f"cn{cn_tag}")
+    suffix = ("_" + "_".join(tags)) if tags else ""
+    return f"split{tcfg.split}_{tcfg.res}_s{tcfg.seed}{suffix}_{ts}"
+
+
+def _apply_condition_noise(
+    state: torch.Tensor,
+    flow: torch.Tensor,
+    history: torch.Tensor | None,
+    std: float,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+    """Perturb normalised state/flow/history inputs during training without mutating batch tensors."""
+    if std <= 0.0:
+        return state, flow, history
+    s_n = state + torch.randn_like(state) * std
+    f_n = flow + torch.randn_like(flow) * std
+    h_n = (history + torch.randn_like(history) * std) if history is not None else None
+    return s_n, f_n, h_n
+
+
 def train(
     tcfg: TrainConfig,
     *,
@@ -320,10 +374,7 @@ def train(
     if out_dir is None and tcfg.run_id is None and resume is not None:
         # Resume continues in the checkpoint's run folder (keeps best.pt, metrics.jsonl, transform.json).
         out_dir = Path(resume).resolve().parent
-    run_id = tcfg.run_id or (
-        Path(out_dir).name if out_dir is not None
-        else f"split{tcfg.split}_{tcfg.res}_s{tcfg.seed}_{datetime.now(timezone.utc):%Y%m%d_%H%M%S}"
-    )
+    run_id = tcfg.run_id or (Path(out_dir).name if out_dir is not None else _default_run_id(tcfg))
     run_dir = (cfg.OUT_DIR / "lobgan" / "runs" / run_id) if out_dir is None else Path(out_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.yaml").write_text(yaml.safe_dump(tcfg.to_dict(), sort_keys=False))
@@ -428,6 +479,7 @@ def train(
             real_y = batch["target"]
             assert s is not None and f is not None and c_raw is not None and real_y is not None
 
+            s, f, h = _apply_condition_noise(s, f, h, tcfg.cond_noise_std)
             cond = model.encode_condition(s, f, h, c_raw, detach_history=False)
             with torch.no_grad():
                 fake_y = model.generator(cond.detach(), s, dequantise_cat_dm=tcfg.model.categorical_dm)
@@ -461,6 +513,7 @@ def train(
         c_raw = batch["context"]
         assert s is not None and f is not None and c_raw is not None
 
+        s, f, h = _apply_condition_noise(s, f, h, tcfg.cond_noise_std)
         # Detach shared history embedding during G step so G cannot sabotage critic's history features
         cond_g = model.encode_condition(s, f, h, c_raw, detach_history=True)
         fake_y = model.generator(cond_g, s, dequantise_cat_dm=tcfg.model.categorical_dm)
@@ -574,12 +627,15 @@ def train(
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Train LOB GAN with WGAN-GP and EMA.")
     p.add_argument("--config", type=Path, required=True, help="Path to YAML config (e.g. configs/sample6m_2s.yaml)")
+    p.add_argument("--split", type=str, default=None, help="Override split (A, B0..B3, C)")
+    p.add_argument("--res", type=str, default=None, choices=tuple(cfg.RESOLUTIONS), help="Override resolution (2s|1s|0p5s)")
     p.add_argument("--run-id", type=str, default=None, help="Override run directory name")
     p.add_argument("--seed", type=int, default=None, help="Override random seed")
     p.add_argument("--device", type=str, default=None, help="Override device (auto|cpu|mps|cuda)")
     p.add_argument("--max-steps", type=int, default=None, help="Override total generator steps")
     p.add_argument("--eval-every", type=int, default=None, help="Override validation frequency")
     p.add_argument("--log-every", type=int, default=None, help="Override console log frequency")
+    p.add_argument("--cond-noise-std", type=float, default=None, help="Override Gaussian noise std on training conditions")
     p.add_argument("--resume", type=Path, default=None, help="Resume from checkpoint (.pt)")
     p.add_argument("--out-dir", type=Path, default=None, help="Explicit output directory")
     return p.parse_args()
@@ -588,6 +644,10 @@ def _parse_args() -> argparse.Namespace:
 if __name__ == "__main__":
     args = _parse_args()
     tcfg = TrainConfig.from_yaml(args.config)
+    if args.split is not None:
+        tcfg.split = args.split
+    if args.res is not None:
+        tcfg.res = args.res
     if args.run_id is not None:
         tcfg.run_id = args.run_id
     if args.seed is not None:
@@ -600,4 +660,6 @@ if __name__ == "__main__":
         tcfg.eval_every = args.eval_every
     if args.log_every is not None:
         tcfg.log_every = args.log_every
+    if args.cond_noise_std is not None:
+        tcfg.cond_noise_std = args.cond_noise_std
     train(tcfg, resume=args.resume, out_dir=args.out_dir)

@@ -113,6 +113,7 @@ def load_ema_checkpoint(
 
     meta = {
         "run_dir": str(run_dir),
+        "config_name": train_cfg.get("config_name"),
         "checkpoint": checkpoint_name,
         "step": int(ckpt["step"]),
         "best_step": int(ckpt.get("best_step", ckpt["step"])),
@@ -941,9 +942,12 @@ def build_comparison_markdown(
     test = eval_result["test"]
     stress = eval_result.get("stress")
 
+    cfg_name = meta.get("config_name")
+    cfg_line = f"- **Config**: `{cfg_name}`" if cfg_name else None
     lines: list[str] = [
         f"# LOB GAN Evaluation — Split {meta['split']} ({meta['res']})",
         "",
+        *([cfg_line] if cfg_line else []),
         f"- **Run**: `{Path(meta['run_dir']).name}` (`{meta['checkpoint']}`, step `{meta['step']:,}`, "
         f"val score `{val_ck['score']:.4f}`, seed `{meta['seed']}`)",
         f"- **Parameters**: {meta['parameter_counts']['total']:,} "
@@ -974,9 +978,10 @@ def build_comparison_markdown(
                     )
                 )
 
+    gan_label = f"LOB GAN ({cfg_name}, step {meta['step']:,})" if cfg_name else f"LOB GAN (step {meta['step']:,})"
     models_rows.append(
         (
-            f"LOB GAN (step {meta['step']:,})",
+            gan_label,
             {
                 "val_checkpoint": val_ck,
                 "val_bv": val_bv,
@@ -1351,8 +1356,14 @@ def evaluate_run(
     save_dir = Path(run_dir) if out_dir is None else Path(out_dir)
     save_dir.mkdir(parents=True, exist_ok=True)
     stem = Path(checkpoint_name).stem
-    json_path = save_dir / f"eval_{stem}.json"
-    md_path = save_dir / f"eval_{stem}.md"
+    run_label = Path(run_dir).name
+    cfg_name = meta.get("config_name")
+    if cfg_name and cfg_name not in run_label:
+        file_prefix = f"{cfg_name}_{run_label}"
+    else:
+        file_prefix = run_label
+    json_path = save_dir / f"{file_prefix}_eval_{stem}.json"
+    md_path = save_dir / f"{file_prefix}_eval_{stem}.md"
     json_path.write_text(json.dumps(result, indent=2) + "\n")
     md_path.write_text(report_md + "\n")
 
@@ -1360,7 +1371,7 @@ def evaluate_run(
     if report_dir is not None:
         rep_dir = Path(report_dir)
         rep_dir.mkdir(parents=True, exist_ok=True)
-        rep_path = rep_dir / f"{Path(run_dir).name}_eval_{stem}.md"
+        rep_path = rep_dir / f"{file_prefix}_eval_{stem}.md"
         rep_path.write_text(report_md + "\n")
         saved_paths.append(str(rep_path))
 

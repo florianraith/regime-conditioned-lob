@@ -1,0 +1,43 @@
+# LOB GAN Markov variant with Gaussian condition noise (std=0.05) to suppress long-horizon rollout drift. 2 s, Split A.
+
+split: A
+res: 2s
+seed: 42
+device: auto
+
+# WGAN-GP training
+max_steps: 200000
+batch_size: 1024
+n_critic: 5
+lambda_gp: 10.0
+lr: 1.0e-4
+betas: [0.0, 0.9]
+ema_decay: 0.999
+dequantise: true
+cond_noise_std: 0.05
+
+# Checkpoint selection: every 2k steps on 20k fixed val pairs + 500 x 1 64 s rollouts
+eval_every: 2000
+log_every: 200
+n_val_pairs: 20000
+n_val_rollouts: 500
+val_seed: 1234
+val_cond_dv_samples: 16
+val_cond_dv_contexts: 500
+
+# Networks
+model:
+  history_hidden: 128
+  cond_hidden: 256
+  noise_dim: 32
+  gen_hidden: 512
+  gen_blocks: 4
+  critic_hidden: 512
+  critic_blocks: 4
+  critic_slope: 0.2
+  use_history: false
+  use_flow: true
+  use_context: true
+  regime_dim: 0
+  categorical_dm: false
+  gumbel_tau: 1.0
