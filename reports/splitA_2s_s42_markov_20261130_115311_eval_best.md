@@ -2,7 +2,7 @@
 
 - **Run**: `splitA_2s_s42_markov_20261130_115311` (`best.pt`, step `8,000`, val score `0.2180`, seed `42`)
 - **Parameters**: 2,165,806 (history GRU 0, G 1,307,181, D 858,625)
-- **Simulation speed**: 0.23 ms / 64 s block (~0.10 s / full session batched)
+- **Simulation speed**: 0.24 ms / 64 s block (~0.10 s / full session batched)
 
 ## 1. Baselines vs LOB GAN — Validation & Test One-Step Realism
 

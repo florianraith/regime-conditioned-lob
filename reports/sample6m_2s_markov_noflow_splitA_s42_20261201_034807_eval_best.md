@@ -3,7 +3,7 @@
 - **Config**: `sample6m_2s_markov_noflow`
 - **Run**: `sample6m_2s_markov_noflow_splitA_s42_20261201_034807` (`best.pt`, step `94,000`, val score `0.2587`, seed `42`)
 - **Parameters**: 2,161,966 (history GRU 0, G 1,305,901, D 856,065)
-- **Simulation speed**: 0.24 ms / 64 s block (~0.10 s / full session batched)
+- **Simulation speed**: 0.23 ms / 64 s block (~0.10 s / full session batched)
 
 ## 1. Baselines vs LOB GAN — Validation & Test One-Step Realism
 
