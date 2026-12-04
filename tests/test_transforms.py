@@ -1,3 +1,4 @@
+import dataclasses
 from datetime import date
 
 import numpy as np
@@ -27,7 +28,9 @@ from lobgen.common.transforms import (
     TARGET_STATE,
     TARGET_VOL,
     GANTransform,
+    dequantise_flow,
     dequantise_target,
+    discretise_flow,
     extract_book_state,
     extract_step_vectors,
     project_target,
@@ -331,3 +334,58 @@ def test_fit_split_train_only_and_pair_dataset():
     first_day1 = ds_eval[pairs_per_day]
     np.testing.assert_array_equal(last_day0["target"].numpy(), ds_eval.day_arrays[0].norm_step[-1])
     np.testing.assert_array_equal(first_day1["history"][0].numpy(), ds_eval.day_arrays[1].norm_step[0])
+
+
+def _integer_flows(n: int, seed: int) -> np.ndarray:
+    """Real-like flows in stored form: 60% steps without trades, n_trd <= n_upd, signed_vol = 0 without trades."""
+    rng = np.random.default_rng(seed)
+    n_trd = np.where(rng.random(n) < 0.6, 0, rng.integers(1, 20, n))
+    n_upd = n_trd + rng.integers(0, 200, n)
+    signed = np.where(n_trd == 0, 0, rng.integers(-50, 51, n))
+    ofi = rng.integers(-300, 301, (n, 2))
+    raw = np.column_stack([n_upd, n_trd, signed, ofi]).astype(np.float64)
+    return np.column_stack([np.log1p(raw[:, :2]), np.arcsinh(raw[:, 2:])]).astype(np.float32)
+
+
+def test_flow_dequantise_discretise_roundtrip():
+    flow = _integer_flows(5000, seed=1)
+    deq = dequantise_flow(flow, np.random.default_rng(2))
+    assert not np.allclose(deq, flow)  # noise is applied
+    np.testing.assert_allclose(discretise_flow(deq), flow, atol=1e-5)  # float32 input, exact integers back
+
+
+def test_discretise_flow_enforces_integer_and_consistency():
+    rng = np.random.default_rng(3)
+    gen = rng.normal(0.0, 3.0, size=(5000, FLOW_DIM))  # arbitrary continuous generator output
+    out = discretise_flow(gen)
+    n_upd, n_trd = np.expm1(out[:, 0]), np.expm1(out[:, 1])
+    signed = np.sinh(out[:, 2:])
+    for x in (n_upd, n_trd, signed):
+        np.testing.assert_allclose(x, np.rint(x), atol=1e-9)
+    assert (n_upd >= 0).all() and (n_trd >= 0).all() and (n_trd <= n_upd).all()
+    assert (signed[n_trd == 0, 0] == 0).all()
+    assert (n_trd == 0).mean() > 0.1  # zeros now appear as a point mass
+
+
+def test_transform_target_dequantises_flow_only_with_flag():
+    n = 2000
+    _, target = _synthetic_target(n, seed=4)
+    target[:, TARGET_FLOW] = _integer_flows(n, seed=5)
+    ctx = np.random.default_rng(6).normal(size=(n, 8))
+    tf = GANTransform.fit_arrays(
+        target[:, TARGET_DM], target[:, TARGET_STATE], target[:, TARGET_FLOW], ctx, res="2s", split="test"
+    )
+    off = tf.transform_target(target, dequantise=True, rng=np.random.default_rng(7), dtype=np.float64)
+    np.testing.assert_allclose(off[:, TARGET_FLOW], tf.transform_flow(target[:, TARGET_FLOW], dtype=np.float64))
+
+    tf_on = dataclasses.replace(tf, discrete_flow=True)
+    on = tf_on.transform_target(target, dequantise=True, rng=np.random.default_rng(7), dtype=np.float64)
+    assert not np.allclose(on[:, TARGET_FLOW], off[:, TARGET_FLOW])
+    rec = discretise_flow(tf_on.inverse_target(on)[:, TARGET_FLOW])
+    np.testing.assert_allclose(rec, target[:, TARGET_FLOW], atol=1e-5)
+
+    # Old transform.json files without the field load as the pre-fix version
+    d = tf_on.to_dict()
+    assert GANTransform.from_dict(d).discrete_flow is True
+    d.pop("discrete_flow")
+    assert GANTransform.from_dict(d).discrete_flow is False

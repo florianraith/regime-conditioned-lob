@@ -29,6 +29,7 @@ from lobgen.common.transforms import (
     TARGET_DM,
     TARGET_FLOW,
     TARGET_STATE,
+    discretise_flow,
 )
 
 # Categorical mid-move support: {-3, ..., +3} half-ticks in ticks
@@ -435,6 +436,9 @@ def make_gan_step_sampler(
             z_t = torch.from_numpy(z_np).to(dev)
             y_t = ema.generate(s_t, f_t, h_t, c_t, z=z_t)
             out_norm[i0:i1] = y_t.cpu().numpy()
-        return transform.inverse_target(out_norm)
+        out = transform.inverse_target(out_norm)
+        if transform.discrete_flow:
+            out[..., TARGET_FLOW] = discretise_flow(out[..., TARGET_FLOW])
+        return out
 
     return _sample

@@ -18,6 +18,7 @@ CLI:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import math
 import time
@@ -40,6 +41,7 @@ from lobgen.common.transforms import (
     TARGET_DM,
     TARGET_FLOW,
     TARGET_STATE,
+    dequantise_flow,
     project_target,
 )
 from lobgen.lobgan.baselines import sample_fixed_pairs
@@ -77,6 +79,8 @@ class TrainConfig:
     # Optional Gaussian noise on normalised training condition inputs (state, flow, history)
     # to teach the generator to mean-revert off-manifold states during closed-loop rollouts.
     cond_noise_std: float = 0.0
+    # Flow fix: dequantise integer flows (n_upd, n_trd, signed_vol, OFI) in targets, discretise generated flows.
+    discrete_flow: bool = False
 
     # Validation & checkpointing
     eval_every: int = 2_000
@@ -193,7 +197,10 @@ class VectorisedPairBank:
         vol = vol + self.rng.uniform(0.0, 1.0, size=(b, 20)).astype(np.float32)
         out[:, 20:40] = (np.sqrt(vol) - self._vol_mean) / self._vol_std
 
-        out[:, TARGET_FLOW] = (raw_y[:, TARGET_FLOW] - self._flow_mean) / self._flow_std
+        flow = raw_y[:, TARGET_FLOW]
+        if self.transform.discrete_flow:
+            flow = dequantise_flow(flow, self.rng).astype(np.float32)
+        out[:, TARGET_FLOW] = (flow - self._flow_mean) / self._flow_std
         return out
 
     def sample_batch(
@@ -325,6 +332,8 @@ def _default_run_id(tcfg: TrainConfig) -> str:
             cn_tag = f"cn{tcfg.cond_noise_std:g}".replace(".", "p")
             if cn_tag not in tokens:
                 parts.append(cn_tag)
+        if tcfg.discrete_flow and "flowfix" not in tokens:
+            parts.append("flowfix")
         parts.extend([f"split{tcfg.split}", f"s{tcfg.seed}", ts])
         return "_".join(parts)
 
@@ -342,6 +351,8 @@ def _default_run_id(tcfg: TrainConfig) -> str:
     if tcfg.cond_noise_std > 0.0:
         cn_tag = f"{tcfg.cond_noise_std:g}".replace(".", "p")
         tags.append(f"cn{cn_tag}")
+    if tcfg.discrete_flow:
+        tags.append("flowfix")
     suffix = ("_" + "_".join(tags)) if tags else ""
     return f"split{tcfg.split}_{tcfg.res}_s{tcfg.seed}{suffix}_{ts}"
 
@@ -393,6 +404,7 @@ def train(
         tf = GANTransform.load(tf_path)
     else:
         tf = GANTransform.fit_days(sp["train"], res=tcfg.res, split=tcfg.split)
+        tf = dataclasses.replace(tf, discrete_flow=tcfg.discrete_flow)
         tf.save(tf_path)
 
     t_load = time.perf_counter()

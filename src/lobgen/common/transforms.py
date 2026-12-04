@@ -163,6 +163,44 @@ def dequantise_target(
     return out
 
 
+# Flow columns inside F: log1p counts (n_upd, n_trd) and asinh signed integers (signed_vol, ofi_1, ofi_10).
+_FLOW_LOG1P = slice(0, 2)
+_FLOW_ASINH = slice(2, 5)
+
+
+def dequantise_flow(flow: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Spread the integer flows over continuous intervals, like volumes and gaps.
+
+    Counts get + U(0, 1) (undone by floor), signed integers get + U(-0.5, 0.5) (undone by rint).
+    `flow` is the 5-d F in its stored log1p / asinh form; the result keeps that form.
+    """
+    f = np.asarray(flow, dtype=np.float64)
+    out = np.empty_like(f)
+    counts = np.rint(np.expm1(np.maximum(f[..., _FLOW_LOG1P], 0.0)))
+    signed = np.rint(np.sinh(f[..., _FLOW_ASINH]))
+    out[..., _FLOW_LOG1P] = np.log1p(counts + rng.uniform(0.0, 1.0, size=counts.shape))
+    out[..., _FLOW_ASINH] = np.arcsinh(signed + rng.uniform(-0.5, 0.5, size=signed.shape))
+    return out
+
+
+def discretise_flow(flow: np.ndarray) -> np.ndarray:
+    """Map generated continuous flows back to valid integers (inverse of `dequantise_flow`).
+
+    Counts are floored at >= 0, signed values rounded. Consistency as in the real data:
+    n_trd <= n_upd, and signed_vol = 0 when there is no trade.
+    """
+    f = np.asarray(flow, dtype=np.float64)
+    out = np.empty_like(f)
+    counts = np.floor(np.maximum(np.expm1(f[..., _FLOW_LOG1P]), 0.0))
+    signed = np.rint(np.sinh(f[..., _FLOW_ASINH]))
+    n_upd, n_trd = counts[..., 0], counts[..., 1]
+    counts[..., 0] = np.maximum(n_upd, n_trd)
+    signed[..., 0] = np.where(n_trd == 0, 0.0, signed[..., 0])
+    out[..., _FLOW_LOG1P] = np.log1p(counts)
+    out[..., _FLOW_ASINH] = np.arcsinh(signed)
+    return out
+
+
 @dataclass(frozen=True)
 class ProjectionStats:
     """Diagnostics for `project_target` / `project_step` (projection and invalid-book rates)."""
@@ -366,6 +404,9 @@ class GANTransform:
     flow_std: np.ndarray  # (5,)
     ctx_mean: np.ndarray  # (8,)
     ctx_std: np.ndarray  # (8,)
+    # Flow fix: dequantise integer flows in training targets and discretise generated flows.
+    # False reproduces runs from before the fix.
+    discrete_flow: bool = False
 
     @classmethod
     def fit_arrays(
@@ -536,7 +577,8 @@ class GANTransform:
         """Transform raw 45-d target [dm, S, F].
 
         When `dequantise=True`, adds uniform dequantisation noise before scaling/sqrt:
-          dm + U(-0.25, 0.25), spread & gaps + U(-0.5, 0.5), volumes capped at p99 then + U(0, 1).
+          dm + U(-0.25, 0.25), spread & gaps + U(-0.5, 0.5), volumes capped at p99 then + U(0, 1),
+          and with `discrete_flow` the flows via `dequantise_flow`.
         """
         raw = np.asarray(target, dtype=np.float64)
         if raw.shape[-1] != TARGET_DIM:
@@ -555,6 +597,8 @@ class GANTransform:
             state = state.copy()
             state[..., STATE_PRICE_GAPS] += rng.uniform(-0.5, 0.5, size=(*lead, 1 + 2 * N_GAPS))
             vol_noise = rng.uniform(0.0, 1.0, size=(*lead, 2 * L))
+            if self.discrete_flow:
+                flow = dequantise_flow(flow, rng)
 
         out = np.empty(raw.shape, dtype=dtype)
         out[..., TARGET_DM] = self.transform_dm(dm, dtype=dtype)
@@ -610,6 +654,7 @@ class GANTransform:
             "flow_std": self.flow_std.tolist(),
             "ctx_mean": self.ctx_mean.tolist(),
             "ctx_std": self.ctx_std.tolist(),
+            "discrete_flow": self.discrete_flow,
         }
 
     @classmethod
@@ -630,6 +675,7 @@ class GANTransform:
             flow_std=np.asarray(d["flow_std"], dtype=np.float64),
             ctx_mean=np.asarray(d["ctx_mean"], dtype=np.float64),
             ctx_std=np.asarray(d["ctx_std"], dtype=np.float64),
+            discrete_flow=bool(d.get("discrete_flow", False)),
         )
 
     def save(self, path: Path | str) -> Path:
