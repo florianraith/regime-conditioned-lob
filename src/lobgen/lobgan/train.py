@@ -478,10 +478,8 @@ def train(
         model.train()
 
         # --- Critic updates (n_critic = 5 steps per generator step) ---
-        d_loss_acc = 0.0
-        w_dist_acc = 0.0
-        gp_acc = 0.0
-        gnorm_acc = 0.0
+        # Loss stats stay on the device; .item() forces a GPU sync, so it runs only on log and eval steps
+        stats_acc = torch.zeros(4, device=device)
         for _ in range(tcfg.n_critic):
             batch = bank.sample_batch(tcfg.batch_size, device, include_history=use_hist)
             s = batch["state"]
@@ -507,15 +505,7 @@ def train(
             d_loss.backward()
             opt_d.step()
 
-            d_loss_acc += float(d_loss.item())
-            w_dist_acc += float(w_dist.item())
-            gp_acc += float(gp.item())
-            gnorm_acc += float(gnorm.item())
-
-        last_d_loss = d_loss_acc / tcfg.n_critic
-        last_w_dist = w_dist_acc / tcfg.n_critic
-        last_gp = gp_acc / tcfg.n_critic
-        last_gnorm = gnorm_acc / tcfg.n_critic
+            stats_acc += torch.stack([d_loss.detach(), w_dist.detach(), gp.detach(), gnorm.detach()])
 
         # --- Generator update (1 step) ---
         batch = bank.sample_batch(tcfg.batch_size, device, include_history=use_hist)
@@ -536,11 +526,16 @@ def train(
         opt_g.step()
 
         ema.update(model)
-        last_g_loss = float(g_loss.item())
         steps_in_window += 1
         pbar.update(1)
 
-        if step % tcfg.log_every == 0 or step == 1 or step == tcfg.max_steps:
+        is_log = step % tcfg.log_every == 0 or step == 1 or step == tcfg.max_steps
+        is_eval = step % tcfg.eval_every == 0 or step == tcfg.max_steps
+        if is_log or is_eval:
+            last_d_loss, last_w_dist, last_gp, last_gnorm = (stats_acc / tcfg.n_critic).tolist()
+            last_g_loss = float(g_loss.item())
+
+        if is_log:
             now = time.perf_counter()
             sps = steps_in_window / max(now - t_window, 1e-9)
             pbar.write(
@@ -550,7 +545,7 @@ def train(
             t_window = now
             steps_in_window = 0
 
-        if step % tcfg.eval_every == 0 or step == tcfg.max_steps:
+        if is_eval:
             t_ev = time.perf_counter()
             val_res = evaluate_validation(
                 ema,

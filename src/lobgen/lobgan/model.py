@@ -306,14 +306,15 @@ class GeneratorEMA:
 
     @torch.no_grad()
     def update(self, model: LOBGAN) -> None:
-        d = self.decay
-        for ema_p, src_p in zip(self.generator.parameters(), model.generator.parameters(), strict=True):
-            ema_p.mul_(d).add_(src_p.detach(), alpha=1.0 - d)
+        ema_ps = list(self.generator.parameters())
+        src_ps = list(model.generator.parameters())
         if self.history_encoder is not None and model.history_encoder is not None:
-            for ema_p, src_p in zip(
-                self.history_encoder.parameters(), model.history_encoder.parameters(), strict=True
-            ):
-                ema_p.mul_(d).add_(src_p.detach(), alpha=1.0 - d)
+            ema_ps += list(self.history_encoder.parameters())
+            src_ps += list(model.history_encoder.parameters())
+        if len(ema_ps) != len(src_ps):
+            raise ValueError("EMA and model parameter lists differ in length")
+        # One fused kernel launch per tensor group instead of two per parameter: ema += (1 - d) * (src - ema)
+        torch._foreach_lerp_(ema_ps, [p.detach() for p in src_ps], 1.0 - self.decay)
 
     def to(self, device: torch.device | str) -> GeneratorEMA:
         self.generator.to(device)
