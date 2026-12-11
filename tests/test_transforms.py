@@ -166,7 +166,7 @@ def test_transform_cap_sqrt_zscore_and_negative_sqrt_inverse():
     rng = np.random.default_rng(7)
     n = 1000
     _, target = _synthetic_target(n, seed=7)
-    # Force constant gaps and constant context col to verify std floor prevents NaN/inf
+    # Constant gaps get the dequantisation noise std; constant context col gets the std floor
     target[:, 2:20] = 1.0
     ctx = rng.normal(size=(n, 8))
     ctx[:, 4] = 0.0  # constant dst
@@ -179,7 +179,7 @@ def test_transform_cap_sqrt_zscore_and_negative_sqrt_inverse():
         res="2s",
         split="test",
     )
-    assert np.all(tf.gap_std[1:] == 1.0)
+    np.testing.assert_allclose(tf.gap_std[1:], np.sqrt(1.0 / 12.0))
     assert tf.ctx_std[4] == 1.0
 
     # Normalised training features have mean ~0, std ~1 (for non-constant columns)

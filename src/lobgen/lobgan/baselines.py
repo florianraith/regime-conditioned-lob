@@ -452,10 +452,10 @@ def run_baselines(
     n_val_pairs: int = 20_000,
     n_val_starts: int = 500,
     n_test_pairs: int = 20_000,
-    n_test_starts: int = 500,
-    n_test_paths: int = 8,
+    n_test_starts: int = 2_000,
+    n_test_paths: int = 20,
     n_forecast_starts: int = 200,
-    n_forecast_paths: int = 100,
+    n_forecast_paths: int = 200,
     knn_bank_size: int = 50_000,
     knn_k: int = 50,
     seed: int = 42,
@@ -568,10 +568,10 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--n-val-pairs", type=int, default=20_000)
     p.add_argument("--n-val-starts", type=int, default=500)
     p.add_argument("--n-test-pairs", type=int, default=20_000)
-    p.add_argument("--n-test-starts", type=int, default=500)
-    p.add_argument("--n-test-paths", type=int, default=8)
+    p.add_argument("--n-test-starts", type=int, default=2_000)
+    p.add_argument("--n-test-paths", type=int, default=20)
     p.add_argument("--n-forecast-starts", type=int, default=200)
-    p.add_argument("--n-forecast-paths", type=int, default=100)
+    p.add_argument("--n-forecast-paths", type=int, default=200)
     p.add_argument("--knn-bank-size", type=int, default=50_000)
     p.add_argument("--knn-k", type=int, default=50)
     p.add_argument("--seed", type=int, default=42)

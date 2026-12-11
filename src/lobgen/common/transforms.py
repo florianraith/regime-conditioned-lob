@@ -13,8 +13,9 @@ Layout:
 
 Transforms (fitted strictly on training days of a split):
   - Volumes: capped at train 99th percentile per (side, level), square root, z-score
-  - dm, spread, gaps, flows, context: z-score (with std < 1e-3 clamped to 1.0 so near-constant
-    FESX gaps and single-season dst never blow up)
+  - Spread and gaps: z-score with std of the dequantised values (raw variance + 1/12), so near-constant
+    deeper FESX gaps are scaled to the U(-0.5, 0.5) noise instead of blowing it up
+  - dm, flows, context: z-score (with std < 1e-3 clamped to 1.0 so single-season dst never blows up)
   - Dequantisation (training targets only; conditions are never dequantised):
       dm + U(-0.25, 0.25), spread & gaps + U(-0.5, 0.5), volumes + U(0, 1) before square root.
 
@@ -71,10 +72,9 @@ TARGET_BID_VOL = slice(30, 30 + L)  # 30:40
 TARGET_VOL = slice(20, 40)  # 20:40
 
 STD_FLOOR = 1e-3
-# Deeper FESX price gaps are 1 tick on >99.997% of steps, giving raw std ~ 0.0014-0.0056:
-# dividing U(-0.5, 0.5) dequantisation noise by 0.0014 blows those columns up to +-357 and
-# breaks WGAN-GP. Clamp near-constant price/gap columns (std < 0.05) to 1.0 (raw tick units).
-GAP_STD_FLOOR = 0.05
+# Variance of the U(-0.5, 0.5) dequantisation noise on spread and gaps. Deeper FESX gaps are 1 tick
+# on >99.997% of steps (raw std ~ 0.003), so their std is fitted on the dequantised values.
+GAP_DEQUANT_VAR = 1.0 / 12.0
 
 _ASK_PX_COLS = [f"ask_price_{k}" for k in range(1, L + 1)]
 _BID_PX_COLS = [f"bid_price_{k}" for k in range(1, L + 1)]
@@ -372,12 +372,12 @@ class _Moments:
         self.s2 += (d * d).sum(axis=0)
         self.n += len(arr)
 
-    def finalize(self, *, std_floor: float = STD_FLOOR) -> tuple[np.ndarray, np.ndarray]:
+    def finalize(self, *, std_floor: float = STD_FLOOR, extra_var: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
         if self.n == 0 or self.shift is None:
             raise ValueError("cannot finalize empty accumulator")
         delta = self.s1 / self.n
         mean = self.shift + delta
-        var = np.maximum(self.s2 / self.n - delta * delta, 0.0)
+        var = np.maximum(self.s2 / self.n - delta * delta, 0.0) + extra_var
         return mean, _safe_std(np.sqrt(var), floor=std_floor)
 
 
@@ -445,7 +445,7 @@ class GANTransform:
         vol_m.update(np.sqrt(np.minimum(np.maximum(vols, 0.0), vol_cap)))
 
         dm_mean, dm_std = dm_m.finalize()
-        gap_mean, gap_std = gap_m.finalize(std_floor=GAP_STD_FLOOR)
+        gap_mean, gap_std = gap_m.finalize(extra_var=GAP_DEQUANT_VAR)
         vol_mean, vol_std = vol_m.finalize()
         flow_mean, flow_std = flow_m.finalize()
         ctx_mean, ctx_std = ctx_m.finalize()
@@ -508,7 +508,7 @@ class GANTransform:
             vol_m.update(np.sqrt(np.minimum(np.maximum(v, 0.0), vol_cap)))
 
         dm_mean, dm_std = dm_m.finalize()
-        gap_mean, gap_std = gap_m.finalize(std_floor=GAP_STD_FLOOR)
+        gap_mean, gap_std = gap_m.finalize(extra_var=GAP_DEQUANT_VAR)
         vol_mean, vol_std = vol_m.finalize()
         flow_mean, flow_std = flow_m.finalize()
         ctx_mean, ctx_std = ctx_m.finalize()

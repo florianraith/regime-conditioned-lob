@@ -830,14 +830,14 @@ def evaluate_period(
     train_days: list[DayArrays],
     train_median_depth: float,
     n_pairs: int = 20_000,
-    n_starts: int = 500,
-    n_paths: int = 8,
+    n_starts: int = 2_000,
+    n_paths: int = 20,
     n_forecast_starts: int = 200,
-    n_forecast_paths: int = 100,
+    n_forecast_paths: int = 200,
     n_boot: int = 100,
     long_horizons: tuple[tuple[str, int], ...] = LONG_HORIZONS_S,
-    n_long_starts: int = 200,
-    n_long_paths: int = 4,
+    n_long_starts: int = 500,
+    n_long_paths: int = 8,
     seed: int = 42,
     pair_seed_offset: int = 20,
     start_seed_offset: int = 30,
@@ -1202,12 +1202,12 @@ def evaluate_run(
     n_val_pairs: int = 20_000,
     n_val_starts: int = 500,
     n_test_pairs: int = 20_000,
-    n_test_starts: int = 500,
-    n_test_paths: int = 8,
+    n_test_starts: int = 2_000,
+    n_test_paths: int = 20,
     n_forecast_starts: int = 200,
-    n_forecast_paths: int = 100,
-    n_long_starts: int = 200,
-    n_long_paths: int = 4,
+    n_forecast_paths: int = 200,
+    n_long_starts: int = 500,
+    n_long_paths: int = 8,
     n_boot: int = 100,
     seed: int = 42,
     run_stress: bool = True,
@@ -1389,12 +1389,12 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument("--n-val-pairs", type=int, default=20_000)
     p.add_argument("--n-val-starts", type=int, default=500)
     p.add_argument("--n-test-pairs", type=int, default=20_000)
-    p.add_argument("--n-test-starts", type=int, default=500)
-    p.add_argument("--n-test-paths", type=int, default=8)
+    p.add_argument("--n-test-starts", type=int, default=2_000)
+    p.add_argument("--n-test-paths", type=int, default=20)
     p.add_argument("--n-forecast-starts", type=int, default=200)
-    p.add_argument("--n-forecast-paths", type=int, default=100)
-    p.add_argument("--n-long-starts", type=int, default=200)
-    p.add_argument("--n-long-paths", type=int, default=4)
+    p.add_argument("--n-forecast-paths", type=int, default=200)
+    p.add_argument("--n-long-starts", type=int, default=500)
+    p.add_argument("--n-long-paths", type=int, default=8)
     p.add_argument("--n-boot", type=int, default=100)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--no-stress", action="store_true", help="Skip April stress evaluation")
