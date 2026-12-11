@@ -34,3 +34,52 @@ _LOB GAN 95% bootstrap CIs (over test contexts): Price KS = 0.0190 [0.0154, 0.03
 | 30min | 0.0894 | 0.2506 | 0.2075 | 10.21 / 11.29 | 0.889 | 1.012 | 0.55% | 0 / 0 (of 800) |
 | 1h | 0.0780 | 0.2470 | 0.3037 | 16.51 / 13.58 | 0.925 | 1.008 | 0.57% | 0 / 0 (of 800) |
 
+## 5. Extra Realism Checks
+
+_Stylized facts computed on `1h` long rollouts (June test); VSTOXX correlations computed on 64 s block rollouts._
+
+### 5.1 Signature Plot (Realised Variance per Second)
+
+| Interval | Test Real RV/s | Test Gen RV/s | Ratio (Gen/Real) |
+| --- | ---: | ---: | ---: |
+| 2s | 0.05730 | 0.09012 | 1.573 |
+| 4s | 0.05205 | 0.07929 | 1.523 |
+| 10s | 0.04624 | 0.06926 | 1.498 |
+| 30s | 0.04458 | 0.06226 | 1.397 |
+| 60s | 0.04718 | 0.06008 | 1.273 |
+| 120s | 0.04745 | 0.05903 | 1.244 |
+| 300s | 0.04522 | 0.05989 | 1.325 |
+
+_Test intervals inside the 0.80–1.25 ratio band: 1/7._
+
+### 5.2 Average Book Shape & Level-1 Queue (Test)
+
+- **Level-1 queue**: KS = `0.2224`, W1 = `63.52` lots; L1 queue p10/p50/p90 real = 54/197/375, gen = 35/129/270 lots
+
+| Level | Bid Real (lots) | Bid Gen (lots) | Bid Gen/Real | Ask Real (lots) | Ask Gen (lots) | Ask Gen/Real |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| L1 | 200.3 | 143.7 | 0.717 | 212.4 | 142.0 | 0.669 |
+| L2 | 398.4 | 320.3 | 0.804 | 404.6 | 311.9 | 0.771 |
+| L3 | 407.8 | 339.5 | 0.832 | 405.3 | 337.5 | 0.833 |
+| L4 | 380.8 | 327.7 | 0.860 | 388.4 | 327.4 | 0.843 |
+| L5 | 365.3 | 325.1 | 0.890 | 370.5 | 332.4 | 0.897 |
+| L6 | 350.2 | 316.7 | 0.904 | 352.5 | 324.5 | 0.921 |
+| L7 | 334.7 | 300.5 | 0.898 | 337.4 | 311.0 | 0.922 |
+| L8 | 317.9 | 288.4 | 0.907 | 319.5 | 300.8 | 0.941 |
+| L9 | 310.5 | 297.2 | 0.957 | 312.0 | 308.3 | 0.988 |
+| L10 | 311.8 | 302.9 | 0.971 | 309.7 | 313.6 | 1.013 |
+
+### 5.3 Intraday Seasonality (Test, UTC Buckets)
+
+| UTC Bucket | Vol RMS Real | Vol RMS Gen | Spread Real | Spread Gen | Depth Real (lots) | Depth Gen (lots) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 07:30-09:30 | 0.3147 | 0.4177 | 1.0185 | 1.0348 | 6186.2 | 6023.1 |
+| 09:30-11:30 | 0.2852 | 0.3766 | 1.0148 | 1.0330 | 6886.6 | 6072.7 |
+| 11:30-13:30 | 0.3585 | 0.4105 | 1.0188 | 1.0428 | 6877.3 | 5729.3 |
+| 13:30-15:00 | 0.4300 | 0.5468 | 1.0229 | 1.0543 | 7452.3 | 6172.9 |
+
+### 5.4 VSTOXX Cross-Market Link (64 s Blocks)
+
+| Period | Valid Starts | Spearman(VSTOXX, 64s RV) Real | Spearman(VSTOXX, 64s RV) Gen | Spearman(VSTOXX, Spread) Real | Spearman(VSTOXX, Spread) Gen |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Test (June) | 484 | +0.139 | +0.225 | +0.139 | +0.240 |

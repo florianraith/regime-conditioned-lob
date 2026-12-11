@@ -13,6 +13,7 @@ dependencies = [
     "matplotlib",
     "lightgbm",
     "tqdm>=4.70.1",
+    "scikit-learn>=1.10.0",
 ]
 
 [dependency-groups]

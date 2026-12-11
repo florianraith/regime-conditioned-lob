@@ -60,6 +60,7 @@ from lobgen.common.transforms import (
 from lobgen.lobgan.baselines import sample_fixed_pairs
 from lobgen.lobgan.dataset import DayArrays, load_day_arrays
 from lobgen.lobgan.model import GeneratorEMA, LOBGAN, ModelConfig, make_gan_step_sampler
+from lobgen.lobgan.report_extras import build_realism_markdown
 from lobgen.lobgan.simulate import RolloutResult, RolloutStarts, run_rollouts, sample_rollout_starts
 from lobgen.lobgan.train import select_device
 
@@ -1190,6 +1191,11 @@ def build_comparison_markdown(
             )
         lines.append("")
 
+    realism_md = build_realism_markdown(eval_result)
+    if realism_md:
+        lines.append(realism_md)
+        lines.append("")
+
     return "\n".join(lines)
 
 
@@ -1373,7 +1379,11 @@ def evaluate_run(
         rep_dir.mkdir(parents=True, exist_ok=True)
         rep_path = rep_dir / f"{file_prefix}_eval_{stem}.md"
         rep_path.write_text(report_md + "\n")
-        saved_paths.append(str(rep_path))
+        rep_json_dir = rep_dir / "json"
+        rep_json_dir.mkdir(parents=True, exist_ok=True)
+        rep_json_path = rep_json_dir / f"{file_prefix}_eval_{stem}.json"
+        rep_json_path.write_text(json.dumps(result, indent=2) + "\n")
+        saved_paths.extend([str(rep_path), str(rep_json_path)])
 
     print(f"[eval] saved -> {', '.join(saved_paths)} ({result['total_eval_s']:.1f}s)")
     print("\n" + report_md)

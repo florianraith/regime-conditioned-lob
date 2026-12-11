@@ -41,3 +41,54 @@ _LOB GAN 95% bootstrap CIs (over test contexts): Price KS = 0.0248 [0.0214, 0.03
 | Test (June) | 0.0115 | 0.0116 | 0.867 (0.877) | 0.0248 | 0.0364 | 0.706 (0.900) | 0.0297 | 1.023 | 1.000 | 1.73 (48.6%) |
 | Stress (April) | 0.0312 | 0.0020 | 0.628 (0.609) | 0.0355 | 0.1076 | 2.256 (0.815) | 0.1406 | 0.852 | 1.015 | 3.39 (93.5%) |
 
+## 5. Extra Realism Checks
+
+_Stylized facts computed on `1h` long rollouts (June test, April stress on `30min` rollouts); VSTOXX correlations computed on 64 s block rollouts._
+
+### 5.1 Signature Plot (Realised Variance per Second)
+
+| Interval | Test Real RV/s | Test Gen RV/s | Test Ratio (Gen/Real) | April Real RV/s | April Gen RV/s | April Ratio (Gen/Real) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2s | 0.05350 | 0.06822 | 1.275 | 0.43831 | 0.78271 | 1.786 |
+| 4s | 0.04771 | 0.06250 | 1.310 | 0.45340 | 0.78232 | 1.725 |
+| 10s | 0.04072 | 0.05492 | 1.349 | 0.48578 | 0.79301 | 1.632 |
+| 30s | 0.03522 | 0.04901 | 1.391 | 0.52248 | 0.85006 | 1.627 |
+| 60s | 0.03217 | 0.04724 | 1.469 | 0.55296 | 0.92300 | 1.669 |
+| 120s | 0.03075 | 0.04729 | 1.538 | 0.61113 | 1.10448 | 1.807 |
+| 300s | 0.02859 | 0.04808 | 1.682 | 0.59664 | 1.61485 | 2.707 |
+
+_Test intervals inside the 0.80–1.25 ratio band: 0/7._
+
+### 5.2 Average Book Shape & Level-1 Queue (Test)
+
+- **Level-1 queue**: KS = `0.0481`, W1 = `8.37` lots; L1 queue p10/p50/p90 real = 51/176/312, gen = 42/166/318 lots
+- **April Level-1 queue**: KS = `0.1678`, W1 = `18.13` lots
+
+| Level | Bid Real (lots) | Bid Gen (lots) | Bid Gen/Real | Ask Real (lots) | Ask Gen (lots) | Ask Gen/Real |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| L1 | 181.6 | 166.4 | 0.916 | 179.4 | 181.4 | 1.011 |
+| L2 | 365.8 | 351.0 | 0.959 | 365.2 | 354.8 | 0.972 |
+| L3 | 374.6 | 371.6 | 0.992 | 373.4 | 365.1 | 0.978 |
+| L4 | 349.8 | 349.0 | 0.998 | 352.0 | 346.0 | 0.983 |
+| L5 | 333.1 | 334.4 | 1.004 | 332.1 | 331.6 | 0.999 |
+| L6 | 318.8 | 321.3 | 1.008 | 314.6 | 316.5 | 1.006 |
+| L7 | 301.2 | 305.6 | 1.015 | 302.0 | 299.7 | 0.992 |
+| L8 | 282.8 | 288.1 | 1.019 | 281.7 | 279.7 | 0.993 |
+| L9 | 278.6 | 281.9 | 1.012 | 278.2 | 273.1 | 0.982 |
+| L10 | 279.1 | 284.6 | 1.020 | 272.4 | 272.2 | 0.999 |
+
+### 5.3 Intraday Seasonality (Test, UTC Buckets)
+
+| UTC Bucket | Vol RMS Real | Vol RMS Gen | Spread Real | Spread Gen | Depth Real (lots) | Depth Gen (lots) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 07:30-09:30 | 0.3389 | 0.4227 | 1.0205 | 1.0341 | 5302.4 | 5604.8 |
+| 09:30-11:30 | 0.2914 | 0.3021 | 1.0176 | 1.0287 | 6004.9 | 6034.8 |
+| 11:30-13:30 | 0.3080 | 0.3551 | 1.0170 | 1.0432 | 6237.4 | 6191.0 |
+| 13:30-15:00 | 0.3951 | 0.4277 | 1.0134 | 1.0467 | 7052.6 | 6490.9 |
+
+### 5.4 VSTOXX Cross-Market Link (64 s Blocks)
+
+| Period | Valid Starts | Spearman(VSTOXX, 64s RV) Real | Spearman(VSTOXX, 64s RV) Gen | Spearman(VSTOXX, Spread) Real | Spearman(VSTOXX, Spread) Gen |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Test (June) | 470 | +0.139 | +0.281 | +0.226 | +0.285 |
+| Stress (April) | 477 | +0.668 | +0.767 | +0.400 | +0.652 |
