@@ -879,7 +879,7 @@ def evaluate_period(
 
     fc_roll = run_rollouts(fc_starts, step_fn, transform, res=res, n_paths=n_forecast_paths, seed=seed + 3)
     forecast = evaluate_probabilistic_forecast(
-        fc_starts.real_future, fc_roll.paths, step_s=cfg.step_s(res), horizons_s=(2, 10, 60)
+        fc_starts.real_future, fc_roll.paths, step_s=cfg.step_s(res), horizons_s=(2, 4, 10, 20, 30, 60)
     )
 
     long_stab, stylized = evaluate_long_horizon(

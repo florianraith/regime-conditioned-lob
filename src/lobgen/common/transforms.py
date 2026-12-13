@@ -71,6 +71,20 @@ TARGET_ASK_VOL = slice(20, 20 + L)  # 20:30
 TARGET_BID_VOL = slice(30, 30 + L)  # 30:40
 TARGET_VOL = slice(20, 40)  # 20:40
 
+TARGET_COL_NAMES: tuple[str, ...] = (
+    "dm",
+    "spread",
+    *(f"ask_gap_{k}" for k in range(2, L + 1)),
+    *(f"bid_gap_{k}" for k in range(2, L + 1)),
+    *(f"ask_vol_{k}" for k in range(1, L + 1)),
+    *(f"bid_vol_{k}" for k in range(1, L + 1)),
+    "n_upd",
+    "n_trd",
+    "signed_vol",
+    "ofi_1",
+    "ofi_10",
+)
+
 STD_FLOOR = 1e-3
 # Variance of the U(-0.5, 0.5) dequantisation noise on spread and gaps. Deeper FESX gaps are 1 tick
 # on >99.997% of steps (raw std ~ 0.003), so their std is fitted on the dequantised values.
@@ -349,6 +363,55 @@ def project_target(
         n_parity_adjusted=n_parity,
     )
     return out, prices, stats
+
+
+def count_projection_adjustments(
+    target: np.ndarray,
+    prev_mid: np.ndarray | None = None,
+) -> np.ndarray:
+    """Count per-column out-of-domain clamps and parity fixes applied by `project_target`.
+
+    Returns an int64 array of shape (45,) aligned with `TARGET_COL_NAMES`. Normal
+    discretisation of valid continuous outputs is not counted; only domain violations
+    (spread/gaps < 0.5, L1 volume < 1, deeper volume < 0, negative log-count flows,
+    non-finite values, and mid/spread parity mismatches on `dm`) are tallied.
+    """
+    raw = np.asarray(target, dtype=np.float64)
+    if raw.shape[-1] != TARGET_DIM:
+        raise ValueError(f"expected last dim {TARGET_DIM}, got {raw.shape[-1]}")
+
+    flat = raw.reshape(-1, TARGET_DIM)
+    counts = np.zeros(TARGET_DIM, dtype=np.int64)
+
+    dm_raw = flat[:, TARGET_DM]
+    spread_raw = flat[:, TARGET_SPREAD]
+    spread_proj = np.maximum(np.rint(spread_raw), 1.0)
+    if prev_mid is not None:
+        pm = np.asarray(prev_mid, dtype=np.float64).reshape(-1)
+        dm_proj = np.rint(dm_raw * 2.0) / 2.0
+        m2 = np.rint(2.0 * (pm + dm_proj)).astype(np.int64)
+        s = spread_proj.astype(np.int64)
+        parity_bad = ((m2 + s) % 2) != 0
+        counts[TARGET_DM] = int(np.sum(parity_bad | ~np.isfinite(dm_raw)))
+    else:
+        counts[TARGET_DM] = int(np.sum(~np.isfinite(dm_raw)))
+
+    counts[TARGET_SPREAD] = int(np.sum((spread_raw < 0.5) | ~np.isfinite(spread_raw)))
+    counts[TARGET_ASK_GAPS] = np.sum((flat[:, TARGET_ASK_GAPS] < 0.5) | ~np.isfinite(flat[:, TARGET_ASK_GAPS]), axis=0)
+    counts[TARGET_BID_GAPS] = np.sum((flat[:, TARGET_BID_GAPS] < 0.5) | ~np.isfinite(flat[:, TARGET_BID_GAPS]), axis=0)
+
+    av = flat[:, TARGET_ASK_VOL]
+    bv = flat[:, TARGET_BID_VOL]
+    counts[TARGET_ASK_VOL.start] = int(np.sum((av[:, 0] < 1.0) | ~np.isfinite(av[:, 0])))
+    counts[TARGET_ASK_VOL.start + 1 : TARGET_ASK_VOL.stop] = np.sum((av[:, 1:] < 0.0) | ~np.isfinite(av[:, 1:]), axis=0)
+    counts[TARGET_BID_VOL.start] = int(np.sum((bv[:, 0] < 1.0) | ~np.isfinite(bv[:, 0])))
+    counts[TARGET_BID_VOL.start + 1 : TARGET_BID_VOL.stop] = np.sum((bv[:, 1:] < 0.0) | ~np.isfinite(bv[:, 1:]), axis=0)
+
+    f_counts = flat[:, TARGET_FLOW.start : TARGET_FLOW.start + 2]
+    counts[TARGET_FLOW.start : TARGET_FLOW.start + 2] = np.sum((f_counts < 0.0) | ~np.isfinite(f_counts), axis=0)
+    f_signed = flat[:, TARGET_FLOW.start + 2 : TARGET_FLOW.stop]
+    counts[TARGET_FLOW.start + 2 : TARGET_FLOW.stop] = np.sum(~np.isfinite(f_signed), axis=0)
+    return counts
 
 
 class _Moments:

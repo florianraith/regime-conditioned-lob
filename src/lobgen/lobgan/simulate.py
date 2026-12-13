@@ -20,9 +20,11 @@ from lobgen.common.context import RV_WINDOWS_S, time_of_day_features
 from lobgen.common.transforms import (
     GANTransform,
     ProjectionStats,
+    TARGET_DIM,
     TARGET_DM,
     TARGET_FLOW,
     TARGET_STATE,
+    count_projection_adjustments,
     project_target,
 )
 from lobgen.lobgan.dataset import DayArrays
@@ -50,6 +52,8 @@ class RolloutResult:
     paths: np.ndarray  # (M, K, H, 45) float64 raw projected steps
     mids: np.ndarray  # (M, K, H) float64 mid prices after each step
     projection_stats: ProjectionStats
+    raw_ctx_trace: np.ndarray | None = None  # (M, K, H, 8) float64 post-step raw context when requested
+    per_col_adjusted: np.ndarray | None = None  # (45,) int64 per-column adjustment counts when requested
 
 
 def sample_rollout_starts(
@@ -147,20 +151,27 @@ def run_rollouts(
     seed: int = 0,
     batch_size: int = 2048,
     hold_vstoxx: bool = True,
+    return_ctx_trace: bool = False,
+    track_per_col_projection: bool = False,
+    freeze_rv: bool = False,
 ) -> RolloutResult:
     """Autoregressively roll out `n_paths` trajectories per start state for `horizon_steps` steps.
 
     Args:
-        starts:        RolloutStarts from `sample_rollout_starts`.
-        step_fn:       callable taking (state_norm, flow_norm, hist_norm, ctx_norm, rng) -> unprojected raw (B, 45).
-        transform:     train-fitted GANTransform for re-normalising generated states and recomputed context.
-        res:           resolution string ('2s', '1s', '0p5s').
-        horizon_steps: number of steps to roll out (defaults to starts.real_future.shape[1]).
-        n_paths:       independent trajectories per start state.
-        seed:          RNG seed passed to `step_fn`.
-        batch_size:    maximum parallel trajectories evaluated per `step_fn` call.
-        hold_vstoxx:   if True (default), hold VSTOXX (vx_level, vx_chg_300, vx_valid) fixed at start values;
-                       if False, read exogenous VSTOXX from `starts.exog_raw_ctx`.
+        starts:                   RolloutStarts from `sample_rollout_starts`.
+        step_fn:                  callable taking (state_norm, flow_norm, hist_norm, ctx_norm, rng) -> unprojected raw (B, 45).
+        transform:                train-fitted GANTransform for re-normalising generated states and recomputed context.
+        res:                      resolution string ('2s', '1s', '0p5s').
+        horizon_steps:            number of steps to roll out (defaults to starts.real_future.shape[1]).
+        n_paths:                  independent trajectories per start state.
+        seed:                     RNG seed passed to `step_fn`.
+        batch_size:               maximum parallel trajectories evaluated per `step_fn` call.
+        hold_vstoxx:              if True (default), hold VSTOXX (vx_level, vx_chg_300, vx_valid) fixed at start values;
+                                  if False, read exogenous VSTOXX from `starts.exog_raw_ctx`.
+        return_ctx_trace:         if True, record the post-step raw context (M, K, H, 8) at every rollout step.
+        track_per_col_projection: if True, count out-of-domain clamps and parity adjustments per target column (45,).
+        freeze_rv:                if True, keep `rv_300` and `rv_600` fixed at their start values instead of feeding back
+                                  generated mid changes (diagnostic for isolating volatility feedback loops).
     """
     m_starts = len(starts.init_mid)
     h_steps = starts.real_future.shape[1] if horizon_steps is None else horizon_steps
@@ -176,6 +187,8 @@ def run_rollouts(
     total = m_starts * n_paths
     paths_flat = np.empty((total, h_steps, 45), dtype=np.float64)
     mids_flat = np.empty((total, h_steps), dtype=np.float64)
+    ctx_trace_flat = np.empty((total, h_steps, 8), dtype=np.float64) if return_ctx_trace else None
+    per_col_adj = np.zeros(TARGET_DIM, dtype=np.int64) if track_per_col_projection else None
 
     # Expand start states across `n_paths`: trajectory index = start_i * n_paths + path_j
     rep_idx = np.repeat(np.arange(m_starts), n_paths)
@@ -209,6 +222,8 @@ def run_rollouts(
             ctx_norm = transform.transform_context(raw_ctx, dtype=np.float32)
 
             raw_next = step_fn(state_norm, flow_norm, hist_norm, ctx_norm, rng)
+            if per_col_adj is not None:
+                per_col_adj += count_projection_adjustments(raw_next, prev_mid=cur_mid)
             proj_next, _, st = project_target(raw_next, prev_mid=cur_mid)
 
             total_steps += st.n_steps
@@ -222,13 +237,9 @@ def run_rollouts(
             paths_flat[b0:b1, step_i] = proj_next
             mids_flat[b0:b1, step_i] = cur_mid
 
-            if step_i + 1 == h_steps:
+            is_last = step_i + 1 == h_steps
+            if is_last and ctx_trace_flat is None:
                 break
-
-            # Shift 64 s history window and append normalised projected step
-            next_norm = transform.transform_target(proj_next, dequantise=False, dtype=np.float32)
-            hist_norm[:, :-1, :] = hist_norm[:, 1:, :]
-            hist_norm[:, -1, :] = next_norm
 
             # Update ring buffer for rv_300 and rv_600 strictly from generated dm
             dm_sq_new = dm_new * dm_new
@@ -241,15 +252,26 @@ def run_rollouts(
             dm_sq_buf[:, buf_pos] = dm_sq_new
             buf_pos = (buf_pos + 1) % k_600
 
-            # Advance time of day; update rv_300, rv_600; hold or read exogenous VSTOXX
+            # Advance time of day; update rv_300, rv_600 (unless frozen); hold or read exogenous VSTOXX
             cur_t_ns = cur_t_ns + step_ns
             sin_tod, cos_tod = time_of_day_features(cur_t_ns)
-            raw_ctx[:, 0] = np.sqrt(sum_300)
-            raw_ctx[:, 1] = np.sqrt(sum_600)
+            if not freeze_rv:
+                raw_ctx[:, 0] = np.sqrt(sum_300)
+                raw_ctx[:, 1] = np.sqrt(sum_600)
             raw_ctx[:, 2] = sin_tod
             raw_ctx[:, 3] = cos_tod
             if not hold_vstoxx and starts.exog_raw_ctx is not None:
                 raw_ctx[:, 4:8] = starts.exog_raw_ctx[idx, step_i, 4:8]
+
+            if ctx_trace_flat is not None:
+                ctx_trace_flat[b0:b1, step_i] = raw_ctx
+            if is_last:
+                break
+
+            # Shift 64 s history window and append normalised projected step
+            next_norm = transform.transform_target(proj_next, dequantise=False, dtype=np.float32)
+            hist_norm[:, :-1, :] = hist_norm[:, 1:, :]
+            hist_norm[:, -1, :] = next_norm
 
     stats = ProjectionStats(
         n_steps=total_steps,
@@ -262,4 +284,6 @@ def run_rollouts(
         paths=paths_flat.reshape(m_starts, n_paths, h_steps, 45),
         mids=mids_flat.reshape(m_starts, n_paths, h_steps),
         projection_stats=stats,
+        raw_ctx_trace=ctx_trace_flat.reshape(m_starts, n_paths, h_steps, 8) if ctx_trace_flat is not None else None,
+        per_col_adjusted=per_col_adj,
     )

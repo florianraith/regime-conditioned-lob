@@ -1,0 +1,114 @@
+{
+  "test": {
+    "slope_real": 0.8724435144552369,
+    "slope_gan": 1.2393474413164878,
+    "slope_frozen_rv": 1.1977895354959505,
+    "std_ratio_1h_gan": 3.2909941138043286,
+    "std_ratio_1h_frozen_rv": 3.541358761661632,
+    "drift_onset_1p25x_s": 578.0,
+    "per_step_std": {
+      "step_1": {
+        "real": 0.39475181197247916,
+        "gan": 0.33980942115888035,
+        "frozen_rv": 0.33993752652879533
+      },
+      "step_100": {
+        "real": 0.3203742998738009,
+        "gan": 0.3364596627663524,
+        "frozen_rv": 0.3392318822207897
+      },
+      "step_500": {
+        "real": 0.35048444557627534,
+        "gan": 0.400065592002162,
+        "frozen_rv": 0.3661452037748958
+      },
+      "step_1800": {
+        "real": 0.35140527348439,
+        "gan": 0.41880340432446994,
+        "frozen_rv": 0.37285921862491245
+      }
+    },
+    "rv300_end_ratio_median": 1.0255360288875752,
+    "rv300_end_ratio_p90": 1.0954450979026435,
+    "rv300_frozen_end_ratio_median": 1.0339078733318259,
+    "invalid_book_rate_1h_pct": 31.27516203703704,
+    "top_projected_vars": [
+      {
+        "var": "dm",
+        "rate_pct": 3.721
+      },
+      {
+        "var": "ask_gap_7",
+        "rate_pct": 2.825
+      },
+      {
+        "var": "ask_gap_3",
+        "rate_pct": 2.789
+      },
+      {
+        "var": "bid_gap_10",
+        "rate_pct": 2.736
+      },
+      {
+        "var": "bid_gap_8",
+        "rate_pct": 2.687
+      }
+    ]
+  },
+  "stress": {
+    "slope_real": 1.004340618957587,
+    "slope_gan": 1.3098474086115537,
+    "slope_frozen_rv": 1.362956431452219,
+    "std_ratio_1h_gan": 2.7924738912137346,
+    "std_ratio_1h_frozen_rv": 3.7391685658175517,
+    "drift_onset_1p25x_s": 184.0,
+    "per_step_std": {
+      "step_1": {
+        "real": 0.7221666904064732,
+        "gan": 0.7330835859117678,
+        "frozen_rv": 0.729515736551682
+      },
+      "step_100": {
+        "real": 0.7337417174515287,
+        "gan": 0.9129041993193951,
+        "frozen_rv": 0.8637484923139563
+      },
+      "step_500": {
+        "real": 0.8604297452964472,
+        "gan": 0.9455395183184601,
+        "frozen_rv": 0.9582973955337903
+      },
+      "step_1800": {
+        "real": 0.7653294214022409,
+        "gan": 0.9380769803717577,
+        "frozen_rv": 0.9810702905146784
+      }
+    },
+    "rv300_end_ratio_median": 0.9507082627279194,
+    "rv300_end_ratio_p90": 1.463010483847121,
+    "rv300_frozen_end_ratio_median": 1.083086766751915,
+    "invalid_book_rate_1h_pct": 50.005949074074074,
+    "top_projected_vars": [
+      {
+        "var": "dm",
+        "rate_pct": 14.027
+      },
+      {
+        "var": "ask_vol_1",
+        "rate_pct": 9.704
+      },
+      {
+        "var": "bid_vol_1",
+        "rate_pct": 9.498
+      },
+      {
+        "var": "bid_vol_3",
+        "rate_pct": 5.135
+      },
+      {
+        "var": "bid_vol_2",
+        "rate_pct": 4.77
+      }
+    ]
+  }
+}
