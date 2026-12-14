@@ -420,7 +420,7 @@ def test_impact_report_end_to_end_on_synthetic_artifacts(tmp_path: Path) -> None
                 (impact_dir / f"{stem}.json").write_text(json.dumps(payload))
 
     report_dir = tmp_path / "reports"
-    fig_dir = tmp_path / "figures" / "task3"
+    fig_dir = tmp_path / "figures" / "j_task3"
     eval_res, js_path, md_path, entries = run_impact_report(
         impact_dir,
         report_dir=report_dir,

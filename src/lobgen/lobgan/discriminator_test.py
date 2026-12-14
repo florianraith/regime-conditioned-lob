@@ -7,7 +7,7 @@ in both training and held-out folds.
 
 Produces:
   - `reports/discriminator_test.json` and `reports/discriminator_test.md`
-  - Five diagnostic figures (PNG 300 dpi + PDF) in `figures/task2/`:
+  - Five diagnostic figures (PNG 300 dpi + PDF) in `figures/i_task2/`:
       1. `roc_curves`             — ROC curves for GAN seeds and k-NN (June & April)
       2. `feature_importance`     — Top-5 permutation feature importances on held-out folds
       3. `giveaway_distributions` — Real vs GAN histograms of the top-5 giveaway features
@@ -341,7 +341,7 @@ def plot_group_i_figures(
         ax.legend(frameon=False, fontsize=8.2, loc="lower right")
         _style_axis(ax)
     fig.tight_layout()
-    p_roc, _ = _save_fig(fig, out_dir / "roc_curves")
+    p_roc, _ = _save_fig(fig, out_dir / "i01_roc_curves")
     entries.append((p_roc, f"Group I: ROC curves for {primary_res} GAN seeds and k-NN (June and April)"))
 
     # 2. Top-5 feature importance bars (held-out permutation ΔAUC averaged across GAN seeds)
@@ -370,7 +370,7 @@ def plot_group_i_figures(
         ax.set_title(f"Top 5 Giveaway Features ({primary_res} GAN) — {p_titles[period]}")
         _style_axis(ax)
     fig.tight_layout()
-    p_imp, _ = _save_fig(fig, out_dir / "feature_importance")
+    p_imp, _ = _save_fig(fig, out_dir / "i02_feature_importance")
     entries.append((p_imp, f"Group I: top-5 held-out permutation feature importances ({primary_res} GAN)"))
 
     # 3. Giveaway feature distributions: real vs GAN histograms for top 5 features
@@ -410,7 +410,7 @@ def plot_group_i_figures(
                 _style_axis(ax)
         fig.suptitle(f"Giveaway Feature Distributions ({primary_res} Main GAN vs Real)", fontsize=12, y=1.01)
         fig.tight_layout()
-        p_dist, _ = _save_fig(fig, out_dir / "giveaway_distributions")
+        p_dist, _ = _save_fig(fig, out_dir / "i03_giveaway_distributions")
         entries.append((p_dist, f"Group I: real vs GAN histograms of the top-5 giveaway features ({primary_res})"))
 
     # 4. Classifier score histogram: out-of-fold P(fake) for real vs fake blocks (GAN and k-NN)
@@ -459,7 +459,7 @@ def plot_group_i_figures(
                 _style_axis(ax)
         fig.suptitle(f"Classifier Score Distributions ({primary_res})", fontsize=12, y=1.01)
         fig.tight_layout()
-        p_score, _ = _save_fig(fig, out_dir / "score_histogram")
+        p_score, _ = _save_fig(fig, out_dir / "i04_score_histogram")
         entries.append((p_score, f"Group I: out-of-fold P(fake) distributions for real vs fake blocks ({primary_res})"))
 
     # 5. AUC by step size (0.5 s, 1 s, 2 s side by side, GAN vs k-NN)
@@ -547,7 +547,7 @@ def plot_group_i_figures(
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=8.5, bbox_to_anchor=(0.5, -0.05))
     fig.tight_layout(rect=(0.0, 0.04, 1.0, 1.0))
-    p_step, _ = _save_fig(fig, out_dir / "auc_by_step_size")
+    p_step, _ = _save_fig(fig, out_dir / "i05_auc_by_step_size")
     entries.append((p_step, "Group I: real-vs-fake ROC-AUC across 0.5 s, 1 s, and 2 s (GAN vs k-NN)"))
     return entries
 
@@ -829,7 +829,7 @@ def _parse_args() -> argparse.Namespace:
     ap.add_argument("--knn-bank-size", type=int, default=50_000)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--report-dir", type=Path, default=cfg.REPO_ROOT / "reports")
-    ap.add_argument("--fig-dir", type=Path, default=cfg.REPO_ROOT / "figures" / "task2")
+    ap.add_argument("--fig-dir", type=Path, default=cfg.REPO_ROOT / "figures" / "i_task2")
     return ap.parse_args()
 
 

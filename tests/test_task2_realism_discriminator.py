@@ -265,7 +265,7 @@ def test_block_classifier_separable_vs_identical_and_plots(tmp_path: Path):
             }
         }
     }
-    entries = plot_group_i_figures(payload, plot_cache, tmp_path / "task2", primary_res="2s")
+    entries = plot_group_i_figures(payload, plot_cache, tmp_path / "i_task2", primary_res="2s")
     assert len(entries) == 5
     for png_path, _ in entries:
         assert png_path.is_file()

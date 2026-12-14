@@ -6,7 +6,7 @@ model, evaluates all nine validation tests across June test and April stress ove
 rechecks 64 s model drift from `reports/json/*_eval_best.json`, logs out-of-range injection
 percentiles and extrapolation buckets (`q >= 100` or `< 200` real events), and writes:
   - `reports/impact_report.json` and `reports/impact_report.md`
-  - 20 diagnostic figures (PNG 300 dpi + PDF) in `figures/task3/` registered in `figures/INDEX.md`
+  - 20 diagnostic figures (PNG 300 dpi + PDF) in `figures/j_task3/` registered in `figures/INDEX.md`
 
 CLI:
   uv run python -m lobgen.lobgan.impact_report
@@ -707,8 +707,8 @@ def _plot_1_impact_curves_by_size(artifacts: dict[str, Any], eval_res: dict[str,
         ax.legend(fontsize=7.2, ncol=2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "impact_curves_by_size")
-    return ("task3/impact_curves_by_size.png", "Group J: Impact curves over 0-60 s by order size, simulated vs real (June and April)")
+    _save_fig(fig, fig_dir / "j01_impact_curves_by_size")
+    return ("j_task3/j01_impact_curves_by_size.png", "Group J: Impact curves over 0-60 s by order size, simulated vs real (June and April)")
 
 
 def _plot_2_impact_vs_size_loglog(artifacts: dict[str, Any], eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -760,8 +760,8 @@ def _plot_2_impact_vs_size_loglog(artifacts: dict[str, Any], eval_res: dict[str,
         ax.legend(fontsize=7.8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "impact_vs_size_loglog")
-    return ("task3/impact_vs_size_loglog.png", "Group J: Log-log impact against size q with square-root reference and extrapolation region")
+    _save_fig(fig, fig_dir / "j02_impact_vs_size_loglog")
+    return ("j_task3/j02_impact_vs_size_loglog.png", "Group J: Log-log impact against size q with square-root reference and extrapolation region")
 
 
 def _plot_3_impact_exponent_by_horizon(eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -797,8 +797,8 @@ def _plot_3_impact_exponent_by_horizon(eval_res: dict[str, Any], fig_dir: Path) 
         ax.legend(fontsize=8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "impact_exponent_by_horizon")
-    return ("task3/impact_exponent_by_horizon.png", "Group J: Fitted concavity exponent delta with 95% CIs across 0-60 s, real vs simulated")
+    _save_fig(fig, fig_dir / "j03_impact_exponent_by_horizon")
+    return ("j_task3/j03_impact_exponent_by_horizon.png", "Group J: Fitted concavity exponent delta with 95% CIs across 0-60 s, real vs simulated")
 
 
 def _plot_4_temp_vs_perm_impact(artifacts: dict[str, Any], eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -843,8 +843,8 @@ def _plot_4_temp_vs_perm_impact(artifacts: dict[str, Any], eval_res: dict[str, A
         ax_bot.legend(fontsize=8.2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "temp_vs_perm_impact")
-    return ("task3/temp_vs_perm_impact.png", "Group J: Temporary (0 s) vs permanent (60 s) impact and decay ratio I_60/I_0")
+    _save_fig(fig, fig_dir / "j04_temp_vs_perm_impact")
+    return ("j_task3/j04_temp_vs_perm_impact.png", "Group J: Temporary (0 s) vs permanent (60 s) impact and decay ratio I_60/I_0")
 
 
 def _plot_5_buy_sell_symmetry(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -867,8 +867,8 @@ def _plot_5_buy_sell_symmetry(artifacts: dict[str, Any], fig_dir: Path) -> tuple
         ax.legend(fontsize=8, ncol=2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "buy_sell_symmetry")
-    return ("task3/buy_sell_symmetry.png", "Group J: Buy vs sell market-impact symmetry at h=0 s and h=60 s")
+    _save_fig(fig, fig_dir / "j05_buy_sell_symmetry")
+    return ("j_task3/j05_buy_sell_symmetry.png", "Group J: Buy vs sell market-impact symmetry at h=0 s and h=60 s")
 
 
 def _plot_6_impact_by_depth_tercile(artifacts: dict[str, Any], eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -890,8 +890,8 @@ def _plot_6_impact_by_depth_tercile(artifacts: dict[str, Any], eval_res: dict[st
         ax.legend(fontsize=7.8, ncol=2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "impact_by_depth_tercile")
-    return ("task3/impact_by_depth_tercile.png", "Group J: Impact by opposite-side L1-5 depth tercile (shallow, medium, deep), real vs simulated")
+    _save_fig(fig, fig_dir / "j06_impact_by_depth_tercile")
+    return ("j_task3/j06_impact_by_depth_tercile.png", "Group J: Impact by opposite-side L1-5 depth tercile (shallow, medium, deep), real vs simulated")
 
 
 def _plot_7_aggressive_vs_passive(eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -913,8 +913,8 @@ def _plot_7_aggressive_vs_passive(eval_res: dict[str, Any], fig_dir: Path) -> tu
         ax.legend(fontsize=8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "aggressive_vs_passive")
-    return ("task3/aggressive_vs_passive.png", "Group J: Aggressive (q >= L1 queue) vs passive (q < 25% L1 queue) impact, real vs simulated")
+    _save_fig(fig, fig_dir / "j07_aggressive_vs_passive")
+    return ("j_task3/j07_aggressive_vs_passive.png", "Group J: Aggressive (q >= L1 queue) vs passive (q < 25% L1 queue) impact, real vs simulated")
 
 
 def _plot_8_impact_by_regime(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -940,8 +940,8 @@ def _plot_8_impact_by_regime(artifacts: dict[str, Any], fig_dir: Path) -> tuple[
         ax.legend(fontsize=7.8, ncol=2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "impact_by_regime")
-    return ("task3/impact_by_regime.png", "Group J: Simulated market impact across start-book RV300 and VSTOXX tercile regimes")
+    _save_fig(fig, fig_dir / "j08_impact_by_regime")
+    return ("j_task3/j08_impact_by_regime.png", "Group J: Simulated market impact across start-book RV300 and VSTOXX tercile regimes")
 
 
 def _plot_9_book_response_heatmap(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -983,8 +983,8 @@ def _plot_9_book_response_heatmap(artifacts: dict[str, Any], fig_dir: Path) -> t
         ax.set_xlabel("Time after order (seconds)")
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "book_response_heatmap")
-    return ("task3/book_response_heatmap.png", "Group J: Book-response heatmap (levels L1-L10 opposite & same side vs time 0-60 s)")
+    _save_fig(fig, fig_dir / "j09_book_response_heatmap")
+    return ("j_task3/j09_book_response_heatmap.png", "Group J: Book-response heatmap (levels L1-L10 opposite & same side vs time 0-60 s)")
 
 
 def _plot_10_spread_response(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1014,8 +1014,8 @@ def _plot_10_spread_response(artifacts: dict[str, Any], fig_dir: Path) -> tuple[
         ax.legend(fontsize=8.2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "spread_response")
-    return ("task3/spread_response.png", "Group J: Mean spread response (with-order minus baseline) over 0-60 s by order size")
+    _save_fig(fig, fig_dir / "j10_spread_response")
+    return ("j_task3/j10_spread_response.png", "Group J: Mean spread response (with-order minus baseline) over 0-60 s by order size")
 
 
 def _plot_11_impact_distribution(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1041,8 +1041,8 @@ def _plot_11_impact_distribution(artifacts: dict[str, Any], fig_dir: Path) -> tu
         ax.legend(fontsize=8.2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "impact_distribution")
-    return ("task3/impact_distribution.png", "Group J: Distribution of 60 s market impact across start books for representative order sizes")
+    _save_fig(fig, fig_dir / "j11_impact_distribution")
+    return ("j_task3/j11_impact_distribution.png", "Group J: Distribution of 60 s market impact across start books for representative order sizes")
 
 
 def _plot_12_real_vs_sim_scatter(eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1079,8 +1079,8 @@ def _plot_12_real_vs_sim_scatter(eval_res: dict[str, Any], fig_dir: Path) -> tup
         ax.legend(fontsize=8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "real_vs_sim_scatter")
-    return ("task3/real_vs_sim_scatter.png", "Group J: Real vs simulated 60 s impact scatter by size bucket (validated vs extrapolation)")
+    _save_fig(fig, fig_dir / "j12_real_vs_sim_scatter")
+    return ("j_task3/j12_real_vs_sim_scatter.png", "Group J: Real vs simulated 60 s impact scatter by size bucket (validated vs extrapolation)")
 
 
 def _plot_13_execution_cost_per_lot(eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1104,8 +1104,8 @@ def _plot_13_execution_cost_per_lot(eval_res: dict[str, Any], fig_dir: Path) -> 
         ax.legend(fontsize=8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "execution_cost_per_lot")
-    return ("task3/execution_cost_per_lot.png", "Group J: Mechanical VWAP execution cost and impact per lot vs order size")
+    _save_fig(fig, fig_dir / "j13_execution_cost_per_lot")
+    return ("j_task3/j13_execution_cost_per_lot.png", "Group J: Mechanical VWAP execution cost and impact per lot vs order size")
 
 
 def _plot_14_crisis_vs_calm(artifacts: dict[str, Any], eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1162,8 +1162,8 @@ def _plot_14_crisis_vs_calm(artifacts: dict[str, Any], eval_res: dict[str, Any],
     ax1.legend(fontsize=8.2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "crisis_vs_calm")
-    return ("task3/crisis_vs_calm.png", "Group J: Crisis (April stress) vs calm (June test) impact curves and ratio")
+    _save_fig(fig, fig_dir / "j14_crisis_vs_calm")
+    return ("j_task3/j14_crisis_vs_calm.png", "Group J: Crisis (April stress) vs calm (June test) impact curves and ratio")
 
 
 def _plot_15_seed_robustness(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1186,8 +1186,8 @@ def _plot_15_seed_robustness(artifacts: dict[str, Any], fig_dir: Path) -> tuple[
         ax.legend(fontsize=8.5, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "seed_robustness")
-    return ("task3/seed_robustness.png", "Group J: Seed robustness of 60 s market-impact curves across 3 training seeds")
+    _save_fig(fig, fig_dir / "j15_seed_robustness")
+    return ("j_task3/j15_seed_robustness.png", "Group J: Seed robustness of 60 s market-impact curves across 3 training seeds")
 
 
 def _plot_16_book_only_vs_full(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1225,8 +1225,8 @@ def _plot_16_book_only_vs_full(artifacts: dict[str, Any], fig_dir: Path) -> tupl
         ax_bot.legend(fontsize=8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "book_only_vs_full")
-    return ("task3/book_only_vs_full.png", "Group J: Full vs book-only injection curves and flow-conditioning contribution")
+    _save_fig(fig, fig_dir / "j16_book_only_vs_full")
+    return ("j_task3/j16_book_only_vs_full.png", "Group J: Full vs book-only injection curves and flow-conditioning contribution")
 
 
 def _plot_17_event_support_bars(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1261,8 +1261,8 @@ def _plot_17_event_support_bars(artifacts: dict[str, Any], fig_dir: Path) -> tup
         ax.legend(fontsize=8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "event_support_bars")
-    return ("task3/event_support_bars.png", "Group J: Real event counts per size bucket with 200-event validation line (extrapolation hatched)")
+    _save_fig(fig, fig_dir / "j17_event_support_bars")
+    return ("j_task3/j17_event_support_bars.png", "Group J: Real event counts per size bucket with 200-event validation line (extrapolation hatched)")
 
 
 def _plot_18_out_of_range_map(eval_res: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1293,8 +1293,8 @@ def _plot_18_out_of_range_map(eval_res: dict[str, Any], fig_dir: Path) -> tuple[
         ax.legend(fontsize=7.5, frameon=False, loc="lower right")
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "out_of_range_map")
-    return ("task3/out_of_range_map.png", "Group J: Out-of-range training percentiles of injected spread, L1 volume, and flow vs q")
+    _save_fig(fig, fig_dir / "j18_out_of_range_map")
+    return ("j_task3/j18_out_of_range_map.png", "Group J: Out-of-range training percentiles of injected spread, L1 volume, and flow vs q")
 
 
 def _plot_19_impact_by_tod(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1319,8 +1319,8 @@ def _plot_19_impact_by_tod(artifacts: dict[str, Any], fig_dir: Path) -> tuple[st
         ax.legend(fontsize=7.5, ncol=2, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "impact_by_tod")
-    return ("task3/impact_by_tod.png", "Group J: Market impact grouped by Frankfurt wall-clock window (Open, Midday, US-open)")
+    _save_fig(fig, fig_dir / "j19_impact_by_tod")
+    return ("j_task3/j19_impact_by_tod.png", "Group J: Market impact grouped by Frankfurt wall-clock window (Open, Midday, US-open)")
 
 
 def _plot_20_crn_path_pairs(artifacts: dict[str, Any], fig_dir: Path) -> tuple[str, str]:
@@ -1364,8 +1364,8 @@ def _plot_20_crn_path_pairs(artifacts: dict[str, Any], fig_dir: Path) -> tuple[s
         ax.legend(fontsize=8, frameon=False)
 
     fig.tight_layout()
-    _save_fig(fig, fig_dir / "crn_path_pairs")
-    return ("task3/crn_path_pairs.png", "Group J: With-order vs baseline CRN path pairs (20 matched noise draws + bold mean gap)")
+    _save_fig(fig, fig_dir / "j20_crn_path_pairs")
+    return ("j_task3/j20_crn_path_pairs.png", "Group J: With-order vs baseline CRN path pairs (20 matched noise draws + bold mean gap)")
 
 
 def generate_all_impact_figures(
@@ -1576,7 +1576,7 @@ def run_impact_report(
     impact_dir: Path,
     *,
     report_dir: Path = cfg.REPO_ROOT / "reports",
-    fig_dir: Path = cfg.REPO_ROOT / "figures" / "task3",
+    fig_dir: Path = cfg.REPO_ROOT / "figures" / "j_task3",
     eval_json_dir: Path = cfg.REPO_ROOT / "reports" / "json",
     update_index: bool = True,
 ) -> tuple[dict[str, Any], Path, Path, list[tuple[str, str]]]:
@@ -1603,7 +1603,7 @@ def _parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="Evaluate market-impact Tests 1-9, write report, and plot Group J figures.")
     ap.add_argument("--impact-dir", type=Path, default=cfg.OUT_DIR / "impact")
     ap.add_argument("--report-dir", type=Path, default=cfg.REPO_ROOT / "reports")
-    ap.add_argument("--fig-dir", type=Path, default=cfg.REPO_ROOT / "figures" / "task3")
+    ap.add_argument("--fig-dir", type=Path, default=cfg.REPO_ROOT / "figures" / "j_task3")
     ap.add_argument("--eval-json-dir", type=Path, default=cfg.REPO_ROOT / "reports" / "json")
     ap.add_argument("--no-index", action="store_true", help="Do not update figures/INDEX.md.")
     return ap.parse_args()

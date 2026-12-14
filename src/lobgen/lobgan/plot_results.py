@@ -1181,7 +1181,7 @@ def build_daily_timeline_cache(
 
 
 # ---------------------------------------------------------------------------
-# Group A: Generated vs Real (`figures/gen-vs-real/`)
+# Group A: Generated vs Real (`figures/a_gen-vs-real/`)
 # ---------------------------------------------------------------------------
 
 
@@ -1214,7 +1214,7 @@ def plot_group_a(
     res: str = DEFAULT_RES,
 ) -> list[tuple[Path, str]]:
     """Generate Group A (generated vs real) figures for June test and April stress."""
-    out_dir = fig_root / "gen-vs-real"
+    out_dir = fig_root / "a_gen-vs-real"
     out_dir.mkdir(parents=True, exist_ok=True)
     dt = cfg.step_s(res)
     w = cfg.block_steps(res)
@@ -1275,7 +1275,7 @@ def plot_group_a(
                 ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.suptitle("Group A: Fan Chart of 100 Simulated Mid-Price Paths (Seed 42)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "fan_chart_paths")
+    p, _ = _save_fig(fig, out_dir / "a01_fan_chart_paths")
     entries.append((p, "Group A: Fan chart of 100 simulated paths (64 s & 1 h) from calm June, busy June, and April crisis starts"))
 
     # A2. Order-book heatmap (real minute vs simulated minute, June & April)
@@ -1317,7 +1317,7 @@ def plot_group_a(
     if im_ref is not None:
         fig.colorbar(im_ref, cax=cax, label="Resting volume (lots)")
     fig.suptitle("Group A: Order-Book Volume Heatmap (One Real vs One Simulated Minute)", fontsize=12, y=0.98)
-    p, _ = _save_fig(fig, out_dir / "order_book_heatmap")
+    p, _ = _save_fig(fig, out_dir / "a02_order_book_heatmap")
     entries.append((p, "Group A: Order-book levels x time volume heatmap (real vs GAN minute, June & April)"))
 
     # A3. Next-step histograms (dm, spread, n_trd) from 20k one-step cache
@@ -1374,7 +1374,7 @@ def plot_group_a(
 
     fig.suptitle("Group A: One-Step Marginal Histograms (20,000 Pairs, Main 2 s GAN)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "next_step_histograms")
+    p, _ = _save_fig(fig, out_dir / "a03_next_step_histograms")
     entries.append((p, "Group A: Next-step histograms of dm, spread, and trade count with KS distances (June & April)"))
 
     # A4. 64 s return distribution + QQ plot (0.1-99.9% quantiles)
@@ -1412,7 +1412,7 @@ def plot_group_a(
 
     fig.suptitle("Group A: 64 s Return Distribution and Tail QQ Plot (June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "return_64s_distribution")
+    p, _ = _save_fig(fig, out_dir / "a04_return_64s_distribution")
     entries.append((p, "Group A: 64 s return histogram and 0.1-99.9% tail QQ plot, Real vs GAN vs k-NN (June & April)"))
 
     # A5. Level-volume histograms (2 x 10 small panels) for June and April
@@ -1438,7 +1438,7 @@ def plot_group_a(
                     ax.set_xlabel("Lots", fontsize=7)
         fig.suptitle(f"Group A: Level-Volume Distributions across 20 Book Levels ({_period_label(period)})", fontsize=12)
         fig.tight_layout(rect=(0, 0, 1, 0.93))
-        p, _ = _save_fig(fig, out_dir / f"level_volume_histograms_{tag}")
+        p, _ = _save_fig(fig, out_dir / f"a05_level_volume_histograms_{tag}")
         entries.append((p, f"Group A: 2x10 level-volume histograms (Ask/Bid L1-L10), Real vs GAN ({_period_label(period)})"))
 
     # A6. Volume-change 20x20 correlation heatmaps (Real, Simulated, Difference)
@@ -1476,7 +1476,7 @@ def plot_group_a(
     cax = fig.add_axes([0.93, 0.14, 0.016, 0.72])
     fig.colorbar(im, cax=cax, label="Correlation / Difference")
     fig.suptitle("Group A: 20x20 Volume-Change Correlation Heatmaps (Real, GAN, Difference)", fontsize=12, y=0.98)
-    p, _ = _save_fig(fig, out_dir / "volume_change_corr_heatmaps")
+    p, _ = _save_fig(fig, out_dir / "a06_volume_change_corr_heatmaps")
     entries.append((p, "Group A: 20x20 volume-change correlation heatmaps (Real, GAN, Difference; June & April)"))
 
     # A7. |r| autocorrelation (2 s to 10 min, log x-axis) — uses canonical real_ref identical to Group D
@@ -1509,7 +1509,7 @@ def plot_group_a(
             ax.legend(frameon=False, fontsize=8)
     fig.suptitle("Group A: Volatility Clustering (|r| Autocorrelation, 2 s to 10 min)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "abs_return_acf")
+    p, _ = _save_fig(fig, out_dir / "a07_abs_return_acf")
     entries.append((p, "Group A: |r| autocorrelation from 2 s to 10 min, Real vs GAN (3 seeds, June & April)"))
 
     # A8. Signature plot (RV/s vs sampling interval + gen/real ratio) — identical real_ref to Group D
@@ -1550,7 +1550,7 @@ def plot_group_a(
             ax_top.legend(frameon=False, fontsize=7.8, loc="best")
     fig.suptitle("Group A: Volatility Signature Plot and Gen/Real Ratio (June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "signature_plot")
+    p, _ = _save_fig(fig, out_dir / "a08_signature_plot")
     entries.append((p, "Group A: Volatility signature plot (RV/s vs interval) with Gen/Real ratio sub-panel (June & April)"))
 
     # A9. Depth profile (mirrored bars: bid left, ask right) — identical real_ref to Group D
@@ -1587,7 +1587,7 @@ def plot_group_a(
             ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.suptitle("Group A: Mirrored Order-Book Depth Profile (Levels 1-10, June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "depth_profile")
+    p, _ = _save_fig(fig, out_dir / "a09_depth_profile")
     entries.append((p, "Group A: Mirrored depth profile (bid left, ask right, levels 1-10), Real vs GAN (June & April)"))
 
     # A10. Intraday seasonality (4 UTC buckets + finer 30-min curve from 1 h cache) — identical real_ref to Group D
@@ -1649,7 +1649,7 @@ def plot_group_a(
                 ax.legend(frameon=False, fontsize=7.8)
     fig.suptitle("Group A: Intraday Seasonality (30-min Profile + 4 UTC Buckets, June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "intraday_seasonality")
+    p, _ = _save_fig(fig, out_dir / "a10_intraday_seasonality")
     entries.append((p, "Group A: Intraday seasonality of volatility, spread, and depth (30-min + 4-bucket, June & April)"))
 
     # A11. VSTOXX relationship (64 s RV vs vx_level per start, real vs generated + Spearman)
@@ -1707,7 +1707,7 @@ def plot_group_a(
         ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.suptitle("Group A: Cross-Market VSTOXX Relationship (Real vs Main 2 s GAN)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "vstoxx_relationship")
+    p, _ = _save_fig(fig, out_dir / "a11_vstoxx_relationship")
     entries.append((p, "Group A: 64 s realised volatility against VSTOXX level with Spearman correlations (June & April)"))
 
     # A12. Spread-state shares (1, 2, 3+ ticks; one-step and 64 s; stacked bars) — identical real_ref to Group D
@@ -1739,7 +1739,7 @@ def plot_group_a(
             ax.legend(frameon=False, fontsize=8.5, loc="lower left")
     fig.suptitle("Group A: Spread-State Shares (1, 2, and 3+ Ticks, June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "spread_state_shares")
+    p, _ = _save_fig(fig, out_dir / "a12_spread_state_shares")
     entries.append((p, "Group A: Spread-state shares (1, 2, 3+ ticks) for Real, GAN 1-step/64 s, and k-NN (June & April)"))
 
     # A13. Order-flow plots (imbalance ACF, OFI-return corr, binned OFI -> next dm) — identical real_ref to Group D
@@ -1815,7 +1815,7 @@ def plot_group_a(
             ax2.legend(frameon=False, fontsize=8)
     fig.suptitle("Group A: Order-Flow Diagnostics (Imbalance ACF & OFI-Return Link)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "order_flow_plots")
+    p, _ = _save_fig(fig, out_dir / "a13_order_flow_plots")
     entries.append((p, "Group A: Order-flow imbalance ACF, OFI-return correlation, and binned OFI vs next dm (June & April)"))
 
     # A14. PIT histogram (20-bin histogram of randomised PIT ranks for dm, dv_ask_1, dv_bid_1)
@@ -1841,7 +1841,7 @@ def plot_group_a(
                 ax.legend(frameon=False, fontsize=8)
     fig.suptitle("Group A: One-Step Conditional Forecast PIT Histograms (20 Bins, 3 Seeds)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "pit_histogram")
+    p, _ = _save_fig(fig, out_dir / "a14_pit_histogram")
     entries.append((p, "Group A: 20-bin PIT calibration histograms for dm, dv_ask_1, and dv_bid_1 (June & April)"))
 
     # A15. Spread and total depth over 1 h (median and 10-90% band)
@@ -1879,7 +1879,7 @@ def plot_group_a(
                 ax.legend(frameon=False, fontsize=7.8, loc="upper left")
     fig.suptitle("Group A: Book Stability Over 1-Hour Rollouts (Median & 10-90% Band, June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "spread_depth_over_1h")
+    p, _ = _save_fig(fig, out_dir / "a15_spread_depth_over_1h")
     entries.append((p, "Group A: Spread and total depth median/10-90% bands across 1 h rollouts, Real vs GAN (June & April)"))
 
     update_figures_index(fig_root / "INDEX.md", "Group A: Generated vs Real", entries)
@@ -1961,7 +1961,7 @@ def plot_group_b(
     res: str = DEFAULT_RES,
 ) -> list[tuple[Path, str]]:
     """Generate Group B figures: B1 price direction (up/flat/down) and B2 trade direction if available."""
-    out_dir = fig_root / "direction"
+    out_dir = fig_root / "b_direction"
     out_dir.mkdir(parents=True, exist_ok=True)
     dt = cfg.step_s(res)
     horizons_s = (2, 10, 30, 60, 64)
@@ -2043,7 +2043,7 @@ def plot_group_b(
     cax = fig.add_axes([0.91, 0.14, 0.02, 0.72])
     fig.colorbar(im, cax=cax, label="Row share")
     fig.suptitle("Group B1: 64 s Price-Direction Confusion Matrices (GAN vs k-NN)", fontsize=12, y=0.98)
-    p, _ = _save_fig(fig, out_dir / "confusion_matrix")
+    p, _ = _save_fig(fig, out_dir / "b01_confusion_matrix")
     entries.append((p, "Group B1: 64 s price-direction confusion matrices (counts & row shares), GAN vs k-NN (June & April)"))
 
     # B1.2 Accuracy against horizon (2, 10, 30, 60, 64 s) with coin-flip (1/3) and always-flat reference lines
@@ -2072,7 +2072,7 @@ def plot_group_b(
             ax.legend(frameon=False, fontsize=8, loc="upper right")
     fig.suptitle("Group B1: Price-Direction Accuracy Across Horizons (GAN vs k-NN vs Flat/Coin-Flip)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "accuracy_vs_horizon")
+    p, _ = _save_fig(fig, out_dir / "b02_accuracy_vs_horizon")
     entries.append((p, "Group B1: Price-direction hit rate at 2-64 s for GAN, k-NN, always-flat, and 1/3 coin flip (June & April)"))
 
     # B1.3 Direction reliability curves (10 bins for P(up), P(down), P(flat) at 10 s and 64 s, June & April)
@@ -2109,7 +2109,7 @@ def plot_group_b(
                 ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.suptitle("Group B1: Price-Direction Reliability Curves (P(up), P(down), P(flat))", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "direction_reliability")
+    p, _ = _save_fig(fig, out_dir / "b03_direction_reliability")
     entries.append((p, "Group B1: Direction reliability curves (10 bins for P(up), P(down), P(flat) at 10 s & 64 s, June & April)"))
 
     # B1.4 Proper scoring rules: Brier score and log loss (GAN vs k-NN vs Base Rate at 10, 60, 64 s)
@@ -2136,13 +2136,13 @@ def plot_group_b(
                 ax.legend(frameon=False, fontsize=8.5)
     fig.suptitle("Group B1: Proper Scoring Rules for Price-Direction Forecasts (June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "direction_scores")
+    p, _ = _save_fig(fig, out_dir / "b04_direction_scores")
     entries.append((p, "Group B1: Brier score and log loss for GAN, k-NN, and training base-rate forecasts (10-64 s, June & April)"))
 
     # B2. Trade direction (only if Task 1 agreement output exists)
     ts_path = report_dir / "trade_sign_agreement.json"
     if ts_path.is_file():
-        entries.extend(_plot_trade_direction_b2(json.loads(ts_path.read_text()), out_dir))
+        entries.extend(_plot_trade_direction_b2(json.loads(ts_path.read_text()), out_dir, id_prefix="b", start_idx=5))
     else:
         print(f"[direction] skipping B2 trade-direction plots ({ts_path} not found; requires Task 1)")
 
@@ -2150,7 +2150,13 @@ def plot_group_b(
     return entries
 
 
-def _plot_trade_direction_b2(ts_data: dict[str, Any], out_dir: Path) -> list[tuple[Path, str]]:
+def _plot_trade_direction_b2(
+    ts_data: dict[str, Any],
+    out_dir: Path,
+    *,
+    id_prefix: str = "b",
+    start_idx: int = 5,
+) -> list[tuple[Path, str]]:
     """Plot Group B2 trade-direction agreement heatmap and disagreement bars from Task 1 JSON."""
     entries: list[tuple[Path, str]] = []
     tbl = ts_data.get("table_counts") or ts_data.get("confusion_counts")
@@ -2172,7 +2178,7 @@ def _plot_trade_direction_b2(ts_data: dict[str, Any], out_dir: Path) -> list[tup
         ax.set_ylabel("Inferred trade_sign")
         ax.set_title("Group B2: Trade-Direction Agreement (Row Shares)")
         fig.colorbar(im, ax=ax, label="Row share")
-        p, _ = _save_fig(fig, out_dir / "trade_direction_heatmap")
+        p, _ = _save_fig(fig, out_dir / f"{id_prefix}{start_idx:02d}_trade_direction_heatmap")
         entries.append((p, "Group B2: 3x3 trade-direction agreement heatmap with row shares"))
 
     bd = ts_data.get("breakdowns") or {}
@@ -2190,13 +2196,13 @@ def _plot_trade_direction_b2(ts_data: dict[str, Any], out_dir: Path) -> list[tup
             ax.set_title(title, fontsize=10)
             ax.set_ylabel("Disagreement rate", fontsize=9)
         fig.tight_layout()
-        p, _ = _save_fig(fig, out_dir / "trade_direction_disagreements")
+        p, _ = _save_fig(fig, out_dir / f"{id_prefix}{start_idx + 1:02d}_trade_direction_disagreements")
         entries.append((p, "Group B2: Trade-direction disagreement rate by time of day and trade size"))
     return entries
 
 
 # ---------------------------------------------------------------------------
-# Group C: Plots from Report Numbers (`figures/report/`, no model needed)
+# Group C: Plots from Report Numbers (`figures/c_report/`, no model needed)
 # ---------------------------------------------------------------------------
 
 
@@ -2230,7 +2236,7 @@ def plot_group_c(
     florian_data_path: Path | None = None,
 ) -> list[tuple[Path, str]]:
     """Generate Group C (10 figures from the evaluation report numbers; requires no model)."""
-    out_dir = fig_root / "report"
+    out_dir = fig_root / "c_report"
     out_dir.mkdir(parents=True, exist_ok=True)
     records, baselines_by_sr = collect_report_records(
         json_dir=json_dir, report_dir=report_dir, florian_data_path=florian_data_path
@@ -2290,7 +2296,7 @@ def plot_group_c(
                 ax.set_ylabel(f"Step = {res}\nValue", fontsize=9)
     fig.suptitle("Group C1: Benchmark Comparison (LOB GAN vs Baselines across Step Sizes, Split A)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "benchmark_bars")
+    p, _ = _save_fig(fig, out_dir / "c01_benchmark_bars")
     entries.append((p, "Group C: Benchmark bars comparing main LOB GAN vs Persistence, VAR(1), and k-NN across 2 s, 1 s, 0.5 s"))
 
     # C2. Design ladder: GRU -> Markov -> + cond. noise -> + flowfix (2 s Split A, mean and range over seeds)
@@ -2335,7 +2341,7 @@ def plot_group_c(
         ax.set_title(mtitle, fontsize=9.8)
     fig.suptitle("Group C2: Design Ladder on Split A (2 s) — Mean and Seed Range", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
-    p, _ = _save_fig(fig, out_dir / "design_ladder")
+    p, _ = _save_fig(fig, out_dir / "c02_design_ladder")
     entries.append((p, "Group C: Design ladder (GRU -> Markov -> +cond. noise -> +flowfix) with seed mean and min-max range"))
 
     # C3. Volatility drift curve: generated / real std at 64 s, 5 min, 30 min, 1 h across all runs
@@ -2366,7 +2372,7 @@ def plot_group_c(
     ax.set_title("Group C3: Volatility Drift Across Rollout Horizons (All Runs, Main 2 s Model in Bold)", fontsize=11)
     ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "volatility_drift_curve")
+    p, _ = _save_fig(fig, out_dir / "c03_volatility_drift_curve")
     entries.append((p, "Group C: Volatility drift curve (Gen/Real std ratio at 64 s, 5 min, 30 min, 1 h across all runs)"))
 
     # C4. Seed scatter: validation score against 1 h std ratio across all runs, coloured by family
@@ -2400,7 +2406,7 @@ def plot_group_c(
     ax.set_title(f"Group C4: Validation Score vs 1-Hour Volatility Drift ({len(records)} Runs)", fontsize=11)
     ax.legend(frameon=False, fontsize=7.5, loc="upper right", ncol=2)
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "seed_scatter")
+    p, _ = _save_fig(fig, out_dir / "c04_seed_scatter")
     entries.append((p, "Group C: Scatter of validation checkpoint score against 1 h std ratio across all evaluated runs"))
 
     # C5. Early-checkpoint scatter: best step against rollout invalid share across all runs
@@ -2438,7 +2444,7 @@ def plot_group_c(
     ax.set_title(f"Group C5: Selected Checkpoint Step vs Rollout Invalid Share ({len(records)} Runs)", fontsize=11)
     ax.legend(frameon=False, fontsize=7.5, loc="lower left", ncol=2)
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "early_checkpoint_scatter")
+    p, _ = _save_fig(fig, out_dir / "c05_early_checkpoint_scatter")
     entries.append((p, "Group C: Selected checkpoint step vs 64 s rollout invalid-book share across all runs"))
 
     # C6. Walk-forward bars: GAN vs k-NN per test month (Split B0-B3)
@@ -2472,7 +2478,7 @@ def plot_group_c(
             ax.legend(frameon=False, fontsize=8)
     fig.suptitle("Group C6: Walk-Forward Split B0-B3 Comparison (GAN vs k-NN per Test Month)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
-    p, _ = _save_fig(fig, out_dir / "walk_forward_bars")
+    p, _ = _save_fig(fig, out_dir / "c06_walk_forward_bars")
     entries.append((p, "Group C: Walk-forward Split B0-B3 bars comparing GAN vs k-NN per test month"))
 
     # C7. Stress dumbbell: June vs April per metric (main 2 s model, 3-seed mean)
@@ -2511,7 +2517,7 @@ def plot_group_c(
         ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.suptitle("Group C7: Stress Dumbbell — June Test vs April Crisis (Main 2 s GAN, 3-Seed Mean)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "stress_dumbbell")
+    p, _ = _save_fig(fig, out_dir / "c07_stress_dumbbell")
     entries.append((p, "Group C: Stress dumbbell chart comparing June test vs April stress metrics (main 2 s GAN)"))
 
     # C8. Coverage plot: 80% coverage at 2, 10, and 60 s across models & step sizes
@@ -2547,7 +2553,7 @@ def plot_group_c(
             ax.legend(frameon=False, fontsize=8, loc="lower left")
     fig.suptitle("Group C8: Empirical 80% Forecast Coverage at 2 s, 10 s, and 60 s", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
-    p, _ = _save_fig(fig, out_dir / "coverage_plot")
+    p, _ = _save_fig(fig, out_dir / "c08_coverage_plot")
     entries.append((p, "Group C: 80% forecast coverage at 2 s, 10 s, and 60 s for main GAN vs baselines (dashed line at 0.80)"))
 
     # C9. Scorecard heatmap: all runs x metrics coloured by good/acceptable/poor bands
@@ -2587,7 +2593,7 @@ def plot_group_c(
     ax.set_yticklabels(row_lbls, fontsize=7.2)
     ax.set_title(f"Group C9: Run Scorecard Heatmap ({n_r} Runs; Green=Good, Amber=Acceptable, Red=Poor)", fontsize=11)
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "scorecard_heatmap")
+    p, _ = _save_fig(fig, out_dir / "c09_scorecard_heatmap")
     entries.append((p, "Group C: Scorecard heatmap of all evaluated runs x key metrics coloured by quality bands"))
 
     # C10. Resolution comparison: 0.5 s, 1 s, and 2 s main-model rows
@@ -2621,7 +2627,7 @@ def plot_group_c(
         ax.set_title(mtitle, fontsize=9.8)
     fig.suptitle("Group C10: Main-Model Resolution Comparison (0.5 s vs 1 s vs 2 s, Split A)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
-    p, _ = _save_fig(fig, out_dir / "resolution_comparison")
+    p, _ = _save_fig(fig, out_dir / "c10_resolution_comparison")
     entries.append((p, "Group C: Main-model comparison across 0.5 s, 1 s, and 2 s resolutions (Split A)"))
 
     update_figures_index(fig_root / "INDEX.md", "Group C: Report-Number Summaries", entries)
@@ -2629,7 +2635,7 @@ def plot_group_c(
 
 
 # ---------------------------------------------------------------------------
-# Group D: Real Data Only (`figures/real/`, no model needed)
+# Group D: Real Data Only (`figures/d_real/`, no model needed)
 # ---------------------------------------------------------------------------
 
 
@@ -2645,7 +2651,7 @@ def plot_group_d(
 
     Consumes the exact same `compute_real_reference_facts` output as Group A so shared real curves match identically.
     """
-    out_dir = fig_root / "real"
+    out_dir = fig_root / "d_real"
     out_dir.mkdir(parents=True, exist_ok=True)
     days = cfg.available_days()
     sp = cfg.split_days(split, days)
@@ -2680,7 +2686,7 @@ def plot_group_d(
             ax.legend(frameon=False, fontsize=8.5)
     fig.suptitle("Group D: Real FESX Volatility Signature Plot (2 s Grid)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "real_signature_plot")
+    p, _ = _save_fig(fig, out_dir / "d01_real_signature_plot")
     entries.append((p, "Group D: Real FESX signature plot with day-to-day IQR and min-max bands (June & April)"))
 
     # D2. Real |r| autocorrelation (2 s to 10 min)
@@ -2696,7 +2702,7 @@ def plot_group_d(
     ax.set_title("Group D: Real FESX Volatility Clustering (|r| Autocorrelation, 2 s to 10 min)", fontsize=11)
     ax.legend(frameon=False, fontsize=9)
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "real_abs_return_acf")
+    p, _ = _save_fig(fig, out_dir / "d02_real_abs_return_acf")
     entries.append((p, "Group D: Real FESX |r| autocorrelation from 2 s to 10 min (June vs April)"))
 
     # D3. Real depth profile (mirrored horizontal bars)
@@ -2722,7 +2728,7 @@ def plot_group_d(
             ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.suptitle("Group D: Real FESX Mirrored Depth Profile (Levels 1-10, June & April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "real_depth_profile")
+    p, _ = _save_fig(fig, out_dir / "d03_real_depth_profile")
     entries.append((p, "Group D: Real FESX mirrored depth profile across levels 1-10 (June & April)"))
 
     # D4. Real intraday seasonality (30-min profile + 4 UTC buckets)
@@ -2744,7 +2750,7 @@ def plot_group_d(
             ax.legend(frameon=False, fontsize=8.5)
     fig.suptitle("Group D: Real FESX Intraday Seasonality (30-Minute UTC Profile, June vs April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
-    p, _ = _save_fig(fig, out_dir / "real_intraday_seasonality")
+    p, _ = _save_fig(fig, out_dir / "d04_real_intraday_seasonality")
     entries.append((p, "Group D: Real FESX intraday seasonality of volatility, spread, and depth (June vs April)"))
 
     # D5. Real VSTOXX relationship (64 s RV & spread vs VSTOXX)
@@ -2762,7 +2768,7 @@ def plot_group_d(
         ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.suptitle("Group D: Real FESX 64 s Volatility vs VSTOXX Level", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "real_vstoxx_relationship")
+    p, _ = _save_fig(fig, out_dir / "d05_real_vstoxx_relationship")
     entries.append((p, "Group D: Real FESX 64 s realised volatility against VSTOXX level (June & April)"))
 
     # D6. Real spread-state shares
@@ -2786,7 +2792,7 @@ def plot_group_d(
     ax.set_title("Group D: Real FESX Spread-State Shares (June vs April)", fontsize=11)
     ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "real_spread_shares")
+    p, _ = _save_fig(fig, out_dir / "d06_real_spread_shares")
     entries.append((p, "Group D: Real FESX spread-state shares (1, 2, 3+ ticks; June vs April)"))
 
     # D7. Real order-flow plots (imbalance ACF + binned OFI vs next dm)
@@ -2811,7 +2817,7 @@ def plot_group_d(
     ax1.legend(frameon=False, fontsize=8.5)
     fig.suptitle("Group D: Real FESX Order-Flow Reference Curves (June vs April)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
-    p, _ = _save_fig(fig, out_dir / "real_order_flow")
+    p, _ = _save_fig(fig, out_dir / "d07_real_order_flow")
     entries.append((p, "Group D: Real FESX book-imbalance ACF and binned OFI_1 vs next mid move (June vs April)"))
 
     # D8. Real empirical market impact curve (from Task 3 Part A output)
@@ -2858,7 +2864,7 @@ def plot_group_d(
         axes[0].set_ylim(y_lo, y_hi * 1.22)
         fig.suptitle("Group D: Real Empirical Market-Impact Curves by Signed-Volume Bucket (June & April)", fontsize=12)
         fig.tight_layout(rect=(0, 0, 1, 0.93))
-        p, _ = _save_fig(fig, out_dir / "real_empirical_impact")
+        p, _ = _save_fig(fig, out_dir / "d08_real_empirical_impact")
         entries.append((p, "Group D: Real empirical price move after trades by signed-volume bucket and horizon (June & April)"))
     else:
         print(f"[real] empirical impact JSONs not found in {impact_dir}; skipping real_empirical_impact")
@@ -2868,7 +2874,7 @@ def plot_group_d(
 
 
 # ---------------------------------------------------------------------------
-# Group E: Why the Simulator Drifts (`figures/drift/`)
+# Group E: Why the Simulator Drifts (`figures/e_drift/`)
 # ---------------------------------------------------------------------------
 
 
@@ -2901,7 +2907,7 @@ def plot_group_e(
     res: str = DEFAULT_RES,
 ) -> list[tuple[Path, str]]:
     """Generate Group E (5 drift-diagnosis figures + frozen-RV confirmation and Markdown summary)."""
-    out_dir = fig_root / "drift"
+    out_dir = fig_root / "e_drift"
     out_dir.mkdir(parents=True, exist_ok=True)
     dt = cfg.step_s(res)
     k_300 = int(round(300.0 / dt))
@@ -2976,7 +2982,7 @@ def plot_group_e(
         ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.suptitle("Group E1: Variance Growth Curve on Log-Log Axes (Real vs GAN vs Frozen-RV Test)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "variance_growth_curve")
+    p, _ = _save_fig(fig, out_dir / "e01_variance_growth_curve")
     entries.append((p, "Group E: Log-log variance growth curve Var(mid(t+h)-mid(t)) with power-law slopes and frozen-RV feedback test"))
 
     # E2. Per-step volatility along the rollout (steps 1, 100, 500, 1800 + smooth trajectory)
@@ -3032,7 +3038,7 @@ def plot_group_e(
             ax_t.set_ylabel("Std(dm) in 1-min bin (ticks)", fontsize=9)
     fig.suptitle("Group E2: Per-Step Volatility Along 1-Hour Rollouts (Steps 1, 100, 500, 1800 & Trajectory)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "per_step_volatility")
+    p, _ = _save_fig(fig, out_dir / "e02_per_step_volatility")
     entries.append((p, "Group E: One-step dm volatility at steps 1, 100, 500, 1800 and 1-min trajectory (Real vs GAN vs frozen RV)"))
 
     # E3. Context feedback trace: recomputed rv_300 inside rollouts vs real rv_300 over the hour
@@ -3067,7 +3073,7 @@ def plot_group_e(
             ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.suptitle("Group E3: Recomputed Context rv_300 Inside 1-Hour Rollouts vs Real Range", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "context_feedback_trace")
+    p, _ = _save_fig(fig, out_dir / "e03_context_feedback_trace")
     entries.append((p, "Group E: Recomputed context rv_300 median and 10-90% band over 1 h rollouts vs real range"))
 
     # E4. Condition-noise sweep: 1 h std ratio vs noise level (0, 0.02, 0.05, 0.1)
@@ -3135,7 +3141,7 @@ def plot_group_e(
     ax.set_title("Group E4: Condition-Noise Sweep — 1-Hour Volatility Drift Ratio (Split A, 2 s)", fontsize=11)
     ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "condition_noise_sweep")
+    p, _ = _save_fig(fig, out_dir / "e04_condition_noise_sweep")
     entries.append((p, "Group E: Condition-noise sweep (1 h std ratio vs noise level 0, 0.02, 0.05, 0.1)"))
 
     # E5. Which values get fixed: per-variable share needing projection across all 45 columns
@@ -3176,7 +3182,7 @@ def plot_group_e(
     axes[1].set_xlabel("Target variable (Y = [dm, spread, gaps, volumes, flows])", fontsize=9)
     fig.suptitle("Group E5: Share of Rollout Steps Needing Projection per Book/Flow Variable (3 Seeds)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "projection_by_variable")
+    p, _ = _save_fig(fig, out_dir / "e05_projection_by_variable")
     entries.append((p, "Group E: Per-variable projection/clamping rate across all 45 target columns (June & April)"))
 
     # Write concise drift diagnosis summary naming likely cause(s) quantitatively
@@ -3226,7 +3232,7 @@ def plot_group_e(
 
 
 # ---------------------------------------------------------------------------
-# Group F: Where and When It Fails (`figures/failure/`)
+# Group F: Where and When It Fails (`figures/f_failure/`)
 # ---------------------------------------------------------------------------
 
 
@@ -3281,7 +3287,7 @@ def plot_group_f(
     res: str = DEFAULT_RES,
 ) -> list[tuple[Path, str]]:
     """Generate Group F (5 failure-mode figures: 121-day timeline, stress deciles, extrapolation, reliability, CRPS)."""
-    out_dir = fig_root / "failure"
+    out_dir = fig_root / "f_failure"
     out_dir.mkdir(parents=True, exist_ok=True)
     dt = cfg.step_s(res)
     w = cfg.block_steps(res)
@@ -3340,7 +3346,7 @@ def plot_group_f(
     axes[1].set_xlabel("Trading day (2025)", fontsize=9)
     fig.suptitle("Group F1: Per-Day Error Timeline Across All 121 Trading Days (500 Starts/Day)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "error_timeline")
+    p, _ = _save_fig(fig, out_dir / "f01_error_timeline")
     entries.append((p, "Group F: 121-day error timeline (daily 64 s Price KS & 60 s Cov80) shaded by split with VSTOXX overlay"))
 
     # F2. Error by stress decile: price KS, CRPS 60 s, Cov80 60 s binned by VSTOXX and rv_300 (GAN vs k-NN)
@@ -3408,7 +3414,7 @@ def plot_group_f(
                 ax.legend(frameon=False, fontsize=8.5)
     fig.suptitle("Group F2: Model Error by Market-Stress Decile (Pooled June + April Starts, GAN vs k-NN)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "error_by_stress_decile")
+    p, _ = _save_fig(fig, out_dir / "f02_error_by_stress_decile")
     entries.append((p, "Group F: 64 s Price KS, 60 s CRPS, and 60 s Cov80 binned by VSTOXX and rv_300 deciles (GAN vs k-NN)"))
 
     # F3. Extrapolation map: where April's (and June's) spread, depth, and 64 s RV sit in the training ECDF
@@ -3451,7 +3457,7 @@ def plot_group_f(
     ax.set_title("Group F3: Extrapolation Map — June Test & April Stress Percentiles in Training Distribution", fontsize=11)
     ax.legend(frameon=False, fontsize=8.5, loc="lower left")
     fig.tight_layout()
-    p, _ = _save_fig(fig, out_dir / "extrapolation_map")
+    p, _ = _save_fig(fig, out_dir / "f03_extrapolation_map")
     entries.append((p, "Group F: Extrapolation map showing June and April spread, depth, and 64 s RV percentiles in training ECDF"))
 
     # F4. Reliability diagram: actual vs nominal central interval coverage (10%..90%) at 2, 10, 60 s
@@ -3483,7 +3489,7 @@ def plot_group_f(
                 ax.legend(frameon=False, fontsize=8, loc="upper left")
     fig.suptitle("Group F4: Probabilistic Calibration Reliability Diagram (10%-90% Central Intervals)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "reliability_diagram")
+    p, _ = _save_fig(fig, out_dir / "f04_reliability_diagram")
     entries.append((p, "Group F: Central-interval reliability diagram (10%-90% nominal vs actual coverage at 2, 10, 60 s)"))
 
     # F5. CRPS (and Cov80) against horizon (2, 4, 10, 20, 30, 60 s) for GAN, k-NN, VAR(1), Persistence
@@ -3546,7 +3552,7 @@ def plot_group_f(
             ax_v.set_ylabel("Empirical 80% coverage", fontsize=9)
     fig.suptitle("Group F5: Probabilistic Forecast CRPS and Coverage Across Horizons (2-60 s)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "crps_vs_horizon")
+    p, _ = _save_fig(fig, out_dir / "f05_crps_vs_horizon")
     entries.append((p, "Group F: CRPS and 80% coverage across horizons 2, 4, 10, 20, 30, 60 s for GAN, k-NN, VAR(1), Persistence"))
 
     update_figures_index(fig_root / "INDEX.md", "Group F: Failure Analysis", entries)
@@ -3554,7 +3560,7 @@ def plot_group_f(
 
 
 # ---------------------------------------------------------------------------
-# Group G: Price Formation Ahead of Impact (`figures/price-formation/`)
+# Group G: Price Formation Ahead of Impact (`figures/g_price-formation/`)
 # ---------------------------------------------------------------------------
 
 
@@ -3599,7 +3605,7 @@ def plot_group_g(
     res: str = DEFAULT_RES,
 ) -> list[tuple[Path, str]]:
     """Generate Group G (4 price-formation microstructure figures ahead of impact)."""
-    out_dir = fig_root / "price-formation"
+    out_dir = fig_root / "g_price-formation"
     out_dir.mkdir(parents=True, exist_ok=True)
     dt = cfg.step_s(res)
     entries: list[tuple[Path, str]] = []
@@ -3650,7 +3656,7 @@ def plot_group_g(
             ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.suptitle("Group G1: Next-Step Price-Move Direction vs Level-1 Queue Imbalance", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "move_prob_vs_imbalance")
+    p, _ = _save_fig(fig, out_dir / "g01_move_prob_vs_imbalance")
     entries.append((p, "Group G: P(dm > 0 | dm != 0) against level-1 queue imbalance, Real vs GAN vs k-NN (June & April)"))
 
     # G2. Implicit impact curve from ordinary 64 s rollouts (no injection)
@@ -3682,7 +3688,7 @@ def plot_group_g(
                 ax.legend(title="|signed_vol| (lots)", frameon=False, fontsize=7.5, title_fontsize=8, ncol=2, loc="upper left")
     fig.suptitle("Group G2: Implicit Market Impact Inside Unperturbed 64 s Rollouts (Real vs GAN)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "implicit_impact_curve")
+    p, _ = _save_fig(fig, out_dir / "g02_implicit_impact_curve")
     entries.append((p, "Group G: Implicit impact curves by own signed_vol bucket in ordinary 64 s rollouts (Real vs GAN, June & April)"))
 
     # G3. Move size against level-1 queue tercile and spread state (P(dm != 0) and mean |dm|)
@@ -3727,7 +3733,7 @@ def plot_group_g(
                 ax.legend(frameon=False, fontsize=8)
     fig.suptitle("Group G3: Next-Step Move Probability and Magnitude vs L1 Queue Size and Spread State", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    p, _ = _save_fig(fig, out_dir / "move_size_vs_queue_and_spread")
+    p, _ = _save_fig(fig, out_dir / "g03_move_size_vs_queue_and_spread")
     entries.append((p, "Group G: P(dm != 0) and mean |dm| by L1 queue tercile and spread state (Real vs GAN vs k-NN, June & April)"))
 
     # G4. Conditional spread: GAN cond_dv_var vs k-NN conditional variance across all 20 levels (mode-collapse check)
@@ -3767,7 +3773,7 @@ def plot_group_g(
         ax.legend(frameon=False, fontsize=8.5, loc="lower right")
     fig.suptitle("Group G4: Mode-Collapse Check — Conditional Spread of Volume Changes (GAN vs k-NN)", fontsize=12)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    p, _ = _save_fig(fig, out_dir / "conditional_spread")
+    p, _ = _save_fig(fig, out_dir / "g04_conditional_spread")
     entries.append((p, "Group G: Conditional std of per-level volume changes (GAN 64 draws vs k-NN 50 neighbours, June & April)"))
 
     update_figures_index(fig_root / "INDEX.md", "Group G: Price Formation", entries)
@@ -3785,9 +3791,9 @@ def run_task1_plots(fig_root: Path = DEFAULT_FIG_ROOT, report_dir: Path = DEFAUL
     if not ts_path.is_file():
         print(f"[task1] {ts_path} not found; run common/check_trade_sign.py against pipeline tick features first.")
         return
-    out_dir = fig_root / "task1"
+    out_dir = fig_root / "h_task1"
     out_dir.mkdir(parents=True, exist_ok=True)
-    entries = _plot_trade_direction_b2(json.loads(ts_path.read_text()), out_dir)
+    entries = _plot_trade_direction_b2(json.loads(ts_path.read_text()), out_dir, id_prefix="h", start_idx=1)
     if entries:
         update_figures_index(fig_root / "INDEX.md", "Group H: Trade Direction (Task 1)", entries)
         print(f"[task1] wrote {len(entries)} figure(s) -> {out_dir}")
@@ -3802,9 +3808,9 @@ def run_task2_plots(fig_root: Path = DEFAULT_FIG_ROOT, report_dir: Path = DEFAUL
     from lobgen.lobgan import discriminator_test as dt_mod
 
     payload = json.loads(disc_json.read_text())
-    entries = dt_mod.generate_all_figures(payload, fig_root / "task2")
+    entries = dt_mod.generate_all_figures(payload, fig_root / "i_task2")
     update_figures_index(fig_root / "INDEX.md", "Group I: Real-vs-Fake Classifier Test (Task 2)", entries)
-    print(f"[task2] regenerated {len(entries)} Group I figures -> {fig_root / 'task2'}")
+    print(f"[task2] regenerated {len(entries)} Group I figures -> {fig_root / 'i_task2'}")
 
 
 def run_task3_plots(fig_root: Path = DEFAULT_FIG_ROOT, impact_dir: Path = DEFAULT_IMPACT_DIR) -> None:
@@ -3814,8 +3820,8 @@ def run_task3_plots(fig_root: Path = DEFAULT_FIG_ROOT, impact_dir: Path = DEFAUL
         return
     from lobgen.lobgan import impact_report as ir_mod
 
-    ir_mod.run_impact_report(impact_dir=impact_dir, fig_dir=fig_root / "task3")
-    print(f"[task3] regenerated Group J figures -> {fig_root / 'task3'}")
+    ir_mod.run_impact_report(impact_dir=impact_dir, fig_dir=fig_root / "j_task3")
+    print(f"[task3] regenerated Group J figures -> {fig_root / 'j_task3'}")
 
 
 def run_task4_plots(runs_dir: Path = DEFAULT_RUNS_DIR) -> None:
@@ -3904,7 +3910,7 @@ def main(argv: list[str] | None = None) -> None:
             report_dir=args.report_dir,
             florian_data_path=args.florian_data,
         )
-        print(f"[report] wrote {len(entries)} Group C figures -> {args.fig_root / 'report'}")
+        print(f"[report] wrote {len(entries)} Group C figures -> {args.fig_root / 'c_report'}")
         return
 
     if grp == "real":
@@ -3913,7 +3919,7 @@ def main(argv: list[str] | None = None) -> None:
             cache_dir=args.cache_dir,
             impact_dir=args.impact_dir,
         )
-        print(f"[real] wrote {len(entries)} Group D figures -> {args.fig_root / 'real'}")
+        print(f"[real] wrote {len(entries)} Group D figures -> {args.fig_root / 'd_real'}")
         return
 
     if grp == "task1":
@@ -3959,19 +3965,19 @@ def main(argv: list[str] | None = None) -> None:
         entries = plot_group_a(
             run_dirs, fig_root=args.fig_root, cache_dir=args.cache_dir, json_dir=args.json_dir, device=args.device
         )
-        print(f"[gen-vs-real] wrote {len(entries)} Group A figures -> {args.fig_root / 'gen-vs-real'}")
+        print(f"[gen-vs-real] wrote {len(entries)} Group A figures -> {args.fig_root / 'a_gen-vs-real'}")
 
     if grp in ("direction", "all"):
         entries = plot_group_b(
             run_dirs, fig_root=args.fig_root, cache_dir=args.cache_dir, report_dir=args.report_dir, device=args.device
         )
-        print(f"[direction] wrote {len(entries)} Group B figures -> {args.fig_root / 'direction'}")
+        print(f"[direction] wrote {len(entries)} Group B figures -> {args.fig_root / 'b_direction'}")
 
     if grp == "all":
         entries_c = plot_group_c(fig_root=args.fig_root, json_dir=args.json_dir, report_dir=args.report_dir)
-        print(f"[report] wrote {len(entries_c)} Group C figures -> {args.fig_root / 'report'}")
+        print(f"[report] wrote {len(entries_c)} Group C figures -> {args.fig_root / 'c_report'}")
         entries_d = plot_group_d(fig_root=args.fig_root, cache_dir=args.cache_dir, impact_dir=args.impact_dir)
-        print(f"[real] wrote {len(entries_d)} Group D figures -> {args.fig_root / 'real'}")
+        print(f"[real] wrote {len(entries_d)} Group D figures -> {args.fig_root / 'd_real'}")
 
     if grp in ("drift", "all"):
         entries = plot_group_e(
@@ -3982,19 +3988,19 @@ def main(argv: list[str] | None = None) -> None:
             report_dir=args.report_dir,
             device=args.device,
         )
-        print(f"[drift] wrote {len(entries)} Group E figures -> {args.fig_root / 'drift'}")
+        print(f"[drift] wrote {len(entries)} Group E figures -> {args.fig_root / 'e_drift'}")
 
     if grp in ("failure", "all"):
         entries = plot_group_f(
             run_dirs, fig_root=args.fig_root, cache_dir=args.cache_dir, device=args.device
         )
-        print(f"[failure] wrote {len(entries)} Group F figures -> {args.fig_root / 'failure'}")
+        print(f"[failure] wrote {len(entries)} Group F figures -> {args.fig_root / 'f_failure'}")
 
     if grp in ("price-formation", "all"):
         entries = plot_group_g(
             run_dirs, fig_root=args.fig_root, cache_dir=args.cache_dir, device=args.device
         )
-        print(f"[price-formation] wrote {len(entries)} Group G figures -> {args.fig_root / 'price-formation'}")
+        print(f"[price-formation] wrote {len(entries)} Group G figures -> {args.fig_root / 'g_price-formation'}")
 
 
 if __name__ == "__main__":
