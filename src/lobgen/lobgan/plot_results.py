@@ -391,6 +391,7 @@ def collect_report_records(
     del florian_data_path  # JSON + Markdown reports are the primary canonical source in this repo
     records: list[dict[str, Any]] = []
     baselines_by_sr: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
+    main_baseline_keys: set[tuple[str, str]] = set()
 
     for json_path, d in load_eval_jsons(json_dir):
         meta = d["meta"]
@@ -480,11 +481,16 @@ def collect_report_records(
             )
         records.append(rec)
 
-        if (split, res) not in baselines_by_sr:
+        # Baselines are re-evaluated with each run's eval protocol (e.g. gapz used 2000x20 blocks
+        # instead of 500x8), so take them from the main model's report to compare like with like.
+        is_main = rec["config_name"] == f"sample6m_{res}_markov_cn0p05_flowfix"
+        if (split, res) not in baselines_by_sr or (is_main and (split, res) not in main_baseline_keys):
             md_path = report_dir / json_path.name.replace(".json", ".md")
             parsed = parse_baselines_from_markdown(md_path)
             if parsed:
                 baselines_by_sr[(split, res)] = parsed
+                if is_main:
+                    main_baseline_keys.add((split, res))
 
     return records, baselines_by_sr
 
